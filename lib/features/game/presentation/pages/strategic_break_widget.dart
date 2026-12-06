@@ -45,9 +45,6 @@ const List<_Slide> _slides = [
   ]),
 ];
 
-// Total slides minus the last (which is silent/done screen)
-int _visibleSlides = _slides.length - 1;
-
 class StrategicBreakWidget extends StatefulWidget {
   final MiniAuctionLiteMode mode;
   const StrategicBreakWidget({super.key, required this.mode});

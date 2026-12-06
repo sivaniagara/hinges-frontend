@@ -6,8 +6,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:hinges_frontend/core/vibtration/vibration_service.dart';
 import 'package:hinges_frontend/features/home/presentation/widgets/top_user_bar.dart';
 import 'package:hinges_frontend/features/login/presentation/widgets/shared_decorations.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../../../../core/di/dependency_injection.dart';
+//import 'package:shared_preferences/shared_preferences.dart';
+//import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/di/dependency_injection.dart' as di;
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
 import '../../../ads/bloc/ad_bloc.dart';
@@ -15,18 +15,24 @@ import '../../../ads/bloc/ad_event.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_images.dart';
 
-import '../../../../core/utils/audio_manager.dart';
+//import '../../../../core/utils/audio_manager.dart';
 import '../../../../core/utils/so_loud.dart';
 import '../../../game/presentation/widgets/exit_dialog.dart';
 import '../../../login/presentation/bloc/user_auth_bloc.dart';
 import '../../../login/presentation/widgets/mandala_background.dart';
 import '../../domain/entities/user_data_entity.dart';
 import '../bloc/home_bloc.dart';
-import '../widgets/app_background.dart';
+//import '../widgets/app_background.dart';
 import '../widgets/currency_burst_overlay.dart';
 import '../widgets/auction_info_dialog.dart';
 
-enum AuctionModeEnum{miniAuctionLite, miniAuctionPro, megaAuctionLite, megaAuctionPro}
+enum AuctionModeEnum {
+  miniAuctionLite,
+  miniAuctionPro,
+  megaAuctionLite,
+  megaAuctionPro,
+}
+
 class AuctionItem {
   final String image;
   final String route;
@@ -61,9 +67,9 @@ class _HomeScreenState extends State<HomeScreen> {
     String uid = '';
     if (authState is EmailAuthenticated) {
       uid = authState.user.uid;
-    }else if (authState is GoogleAuthenticated) {
+    } else if (authState is GoogleAuthenticated) {
       uid = authState.user.uid;
-    }else if (authState is GuestAuthenticated) {
+    } else if (authState is GuestAuthenticated) {
       uid = authState.user.uid;
     }
     context.read<HomeBloc>().add(FetchUserData(uid));
@@ -81,33 +87,32 @@ class _HomeScreenState extends State<HomeScreen> {
     return BlocBuilder<HomeBloc, HomeState>(
       builder: (context, state) {
         final isLoading = state is HomeLoading || state is HomeInitial;
-        final userData =
-        state is HomeLoaded ? state.userData : null;
+        final userData = state is HomeLoaded ? state.userData : null;
 
         final auctionItems = [
           AuctionItem(
-              image: AppImages.miniAuctionLite,
-              route: "/miniAuctionLite",
-              locked: false,
-              auctionModeEnum: AuctionModeEnum.miniAuctionLite
+            image: AppImages.miniAuctionLite,
+            route: "/miniAuctionLite",
+            locked: false,
+            auctionModeEnum: AuctionModeEnum.miniAuctionLite,
           ),
           AuctionItem(
-              image: AppImages.miniAuctionPro,
-              route: "",
-              locked: true,
-              auctionModeEnum: AuctionModeEnum.miniAuctionPro
+            image: AppImages.miniAuctionPro,
+            route: "",
+            locked: true,
+            auctionModeEnum: AuctionModeEnum.miniAuctionPro,
           ),
           AuctionItem(
-              image: AppImages.megaAuctionLite,
-              route: "",
-              locked: true,
-              auctionModeEnum: AuctionModeEnum.megaAuctionLite
+            image: AppImages.megaAuctionLite,
+            route: "",
+            locked: true,
+            auctionModeEnum: AuctionModeEnum.megaAuctionLite,
           ),
           AuctionItem(
-              image: AppImages.megaAuctionPro,
-              route: "",
-              locked: true,
-              auctionModeEnum: AuctionModeEnum.megaAuctionPro
+            image: AppImages.megaAuctionPro,
+            route: "",
+            locked: true,
+            auctionModeEnum: AuctionModeEnum.megaAuctionPro,
           ),
         ];
 
@@ -115,9 +120,26 @@ class _HomeScreenState extends State<HomeScreen> {
           color: Theme.of(context).colorScheme.surface,
           child: MandalaBackground(
             backGroundColor: AppTheme.deepNavy,
+            mandalaOpacity: 0.15,
+            dotCircleOpacity: 0.15,
             child: Stack(
               children: [
-                /// ✅ YOUR ORIGINAL UI (UNCHANGED)
+                // IBL background watermark
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Center(
+                      child: Opacity(
+                        opacity: 0.04,
+                        child: Image.asset(
+                          AppImages.indianBiddingLeague,
+                          height: size.height * 0.85,
+                          width: size.width * 0.65,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
                 Scaffold(
                   backgroundColor: Colors.transparent,
                   body: Column(
@@ -130,52 +152,39 @@ class _HomeScreenState extends State<HomeScreen> {
 
                       Expanded(
                         child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Column(
-                              children: [
-                                Column(
-                                  spacing: 2,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Image.asset(
-                                      AppImages.indianBiddingLeague,
-                                      height: size.height * 0.15,
-                                    ),
-                                    StarLine(content: 'CHOOSE YOUR ARENA', fontSize: 18,),
-                                 //  Image.asset(
-                                 //  AppImages.goldenCrownLine,
-                                 //  width: 200,
-                                 //  height: 20,
-                                //    ),
-                                  ],
-                                ),
-                                // Image.asset(
-                                //   AppImages.goldenCrownLine,
-                                //   width: 200,
-                                //   height: 30,
-                                // ),
-                                // const StarLine(fontSize: 16),
-                              ],
+                            StarLine(
+                              content: 'CHOOSE YOUR ARENA',
+                              fontSize: 18,
                             ),
-                            SizedBox(height: 5,),
-                            Row(
-                              mainAxisAlignment:
-                              MainAxisAlignment.spaceEvenly,
-                              children: auctionItems.map((item) {
-                                return AuctionCard(
-                                  image: item.image,
-                                  locked: item.locked,
-                                  mode: item.auctionModeEnum,
-                                  onTap: () {
-                                    playSoundFromList(8);
-                                    if (!item.locked &&
-                                        item.route.isNotEmpty) {
-                                      context.push(item.route, extra:  item);
-                                    }
-                                  },
-                                );
-                              }).toList(),
+                            const SizedBox(height: 5),
+                            Transform.translate(
+                              offset: const Offset(0, 10),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                ),
+                                child: Row(
+                                  spacing: 16,
+                                  children: auctionItems.map((item) {
+                                    return Expanded(
+                                      child: AuctionCard(
+                                        image: item.image,
+                                        locked: item.locked,
+                                        mode: item.auctionModeEnum,
+                                        onTap: () {
+                                          playSoundFromList(8);
+                                          if (!item.locked &&
+                                              item.route.isNotEmpty) {
+                                            context.push(item.route, extra: item);
+                                          }
+                                        },
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -184,13 +193,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       Padding(
                         padding: const EdgeInsets.all(8),
                         child: Row(
-                          mainAxisAlignment:
-                          MainAxisAlignment.spaceBetween,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             BottomButton(
                               icon: AppImages.ruleBookMenuIcon,
                               title: "RULE BOOK",
-                              onTap: () async{
+                              onTap: () async {
                                 playSoundFromList(8);
                                 context.push('/ruleBook');
                               },
@@ -220,8 +228,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: GameErrorOverlay(
                       message: state.message,
                       onRetry: () {
-                        final authState =
-                            context.read<UserAuthBloc>().state;
+                        final authState = context.read<UserAuthBloc>().state;
 
                         String uid = '';
                         if (authState is EmailAuthenticated) {
@@ -232,9 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           uid = authState.user.uid;
                         }
 
-                        context
-                            .read<HomeBloc>()
-                            .add(FetchUserData(uid));
+                        context.read<HomeBloc>().add(FetchUserData(uid));
                       },
                     ),
                   ),
@@ -279,7 +284,6 @@ class _HomeScreenState extends State<HomeScreen> {
           // Guard with `mounted` since this callback fires asynchronously
           // (after the user finishes watching the ad), so the HomeScreen
           // could theoretically be gone by the time it runs.
-
         },
         onAdClosed: () {
           if (!mounted) return;
@@ -287,7 +291,7 @@ class _HomeScreenState extends State<HomeScreen> {
           CoinBurstOverlay.show(
             context,
             targetKey: _currencyBarKey,
-            startPosition: Offset(size.width / 2, size.height / 2),
+            startPosition: Offset(size.width / 1.5, size.height / 1.5),
             coinAsset: AppImages.coinMenuIcon,
             coinCount: 12,
           );
@@ -299,141 +303,119 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// ================= REWARDS DIALOG =================
   void _showRewardsDialog(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+
     showDialog(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.8),
-      // NOTE: renamed the builder's parameter to `dialogContext` so it
-      // doesn't shadow the outer (HomeScreen State) `context`. The old
-      // code reused the name `context` here, then passed *that* shadowed
-      // dialog context into `_onRewardsTap`, reached it and uses it
-      // later inside `onRewardEarned` — by which point the dialog (and
-      // its context) had already been popped/deactivated. That silently
-      // broke `MediaQuery.of(context)` / `Overlay.of(context)` inside
-      // CoinBurstOverlay.show, so the coin count still updated (no
-      // context needed for that) but the flying-coin animation never
-      // appeared.
-      builder: (dialogContext) => Center(
-        child: SizedBox(
-          width: MediaQuery.of(context).size.width * 0.5,
-          height: MediaQuery.of(context).size.height * 0.8,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              // 1. Navy fill — sized slightly INSIDE the frame's gold line,
-              //    instead of filling the whole rectangular Material bounds
-              //    (which was sticking out past the frame's rounded corners).
-              Positioned.fill(
-                child: Padding(
-                  padding: const EdgeInsets.all(8), // tune to match frame's stroke thickness
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppTheme.navyBlue,
-                      borderRadius: BorderRadius.circular(28), // tune to match frame's corner radius
-                    ),
-                  ),
-                ),
-              ),
-
-              // 2. Golden dialog frame drawn on top, untouched, at full size
-              Positioned.fill(
-                child: Image.asset(
-                  AppImages.goldenDialogFrame,
-                  fit: BoxFit.fill,
-                ),
-              ),
-
-              // 3. Close button
-              Positioned(
-                top: 10,
-                right: 0,
-                child: GestureDetector(
-                  onTap: () {
-                    playVibrateOnly(duration: 10);
-                    Navigator.pop(dialogContext);
-                  },
-                  child: Image.asset(AppImages.cancel, width: 40),
-                ),
-              ),
-
-              // 4. Content
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'EARN REWARDS',
-                    style: GoogleFonts.rajdhani(
-                      color: AppTheme.borderGold,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  Image.asset(
-                    AppImages.watchAds,
-                    height: MediaQuery.of(context).size.height * 0.2,
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          child: Container(
+            width: size.width * 0.44,
+            constraints: BoxConstraints(maxHeight: size.height * 0.70),
+            decoration: BoxDecoration(
+              color: const Color(0xff082F5D),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: AppTheme.borderGold, width: 1.5),
+            ),
+            child: Stack(
+              children: [
+                SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Image.asset(AppImages.coinMenuIcon, width: 30),
-                      const SizedBox(width: 10),
-                      Text(
-                        '200 COINS',
-                        style: GoogleFonts.rajdhani(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Text(
+                          'EARN REWARDS',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.rajdhani(
+                            color: AppTheme.borderGold,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            decoration: TextDecoration.none,
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  GestureDetector(
-                    onTap: () {
-                      playTap();
-                      // Pop the dialog using ITS OWN context...
-                      Navigator.pop(dialogContext);
-                      // ...then continue using the stable outer
-                      // (HomeScreen State) context, which stays valid
-                      // for as long as the screen itself is mounted.
-                      _onRewardsTap(context);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 35, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF004D00), // Very dark green
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: AppTheme.borderGold,
-                          width: 2,
-                        ),
+                      const SizedBox(height: 8),
+                      Image.asset(
+                        AppImages.watchAds,
+                        height: size.height * 0.17,
+                        fit: BoxFit.contain,
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.play_arrow,
-                              color: Colors.yellow, size: 28),
-                          const SizedBox(width: 10),
+                          Image.asset(AppImages.coinMenuIcon, width: 24),
+                          const SizedBox(width: 8),
                           Text(
-                            'WATCH AD',
+                            '200 COINS',
                             style: GoogleFonts.rajdhani(
                               color: Colors.white,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
+                              decoration: TextDecoration.none,
                             ),
                           ),
                         ],
                       ),
-                    ),
+                      const SizedBox(height: 12),
+                      GestureDetector(
+                        onTap: () {
+                          playTap();
+                          Navigator.pop(dialogContext);
+                          _onRewardsTap(context);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xffD8A326),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: const Color(0xffF5D46A), width: 1.5),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.play_arrow, color: Color(0xff082F5D), size: 20),
+                              const SizedBox(width: 6),
+                              Text(
+                                'WATCH AD',
+                                style: GoogleFonts.rajdhani(
+                                  color: const Color(0xff082F5D),
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  decoration: TextDecoration.none,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ],
+                ),
+                Positioned(
+                  top: 5,
+                  right: 5,
+                  child: GestureDetector(
+                    onTap: () {
+                      playVibrateOnly(duration: 10);
+                      Navigator.pop(dialogContext);
+                    },
+                    child: Image.asset(AppImages.cancel, width: 30),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -448,7 +430,7 @@ class _HomeScreenState extends State<HomeScreen> {
           backgroundColor: Colors.transparent, // was AppTheme.navyBlue
           insetPadding: const EdgeInsets.symmetric(horizontal: 20),
           child: ExitDialog(
-            title: 'ARE YOU SURE YOU WANT TO EXIT THE GAME?',
+            title: 'ARE YOU SURE YOU WANT TO EXIT?',
             onTapYes: () {
               SystemNavigator.pop();
             },
@@ -478,41 +460,49 @@ class _HomeScreenState extends State<HomeScreen> {
               context.push('/shop');
             },
           ),
+
           /// ACTION BUTTONS
           Row(
-            spacing: 20,
-            mainAxisAlignment:
-            MainAxisAlignment.spaceAround,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              TopActionButton(
-                icon: AppImages.rewardMenuIcon,
-                title: 'AD REWARDS',
-                onTap: (){
-                  playSoundFromList(8);
-                  _showRewardsDialog(context);
-                },
-                iconSize: 40,
+              SizedBox(
+                width: 80,
+                child: TopActionButton(
+                  icon: AppImages.rewardMenuIcon,
+                  title: 'AD REWARDS',
+                  onTap: () {
+                    playSoundFromList(8);
+                    _showRewardsDialog(context);
+                  },
+                  iconSize: 40,
+                ),
               ),
-              TopActionButton(
-                icon: AppImages.shopMenuIcon,
-                title: 'SHOP',
-                onTap:  () {
-                  playSoundFromList(8);
-                  context.push('/shop');
-                },
-                iconSize: 40,
+              SizedBox(
+                width: 80,
+                child: TopActionButton(
+                  icon: AppImages.shopMenuIcon,
+                  title: 'SHOP',
+                  onTap: () {
+                    playSoundFromList(8);
+                    context.push('/shop');
+                  },
+                  iconSize: 40,
+                ),
               ),
-              TopActionButton(
-                icon: AppImages.settingsMenuIcon,
-                title: 'SETTINGS',
-                onTap: () {
-                  playSoundFromList(8);
-                  context.push('/settings');
-                },
-                iconSize: 40,
+              SizedBox(
+                width: 80,
+                child: TopActionButton(
+                  icon: AppImages.settingsMenuIcon,
+                  title: 'SETTINGS',
+                  onTap: () {
+                    playSoundFromList(8);
+                    context.push('/settings');
+                  },
+                  iconSize: 40,
+                ),
               ),
             ],
-          )
+          ),
         ],
       ),
     );
@@ -551,16 +541,16 @@ class _AuctionCardState extends State<AuctionCard>
       duration: const Duration(milliseconds: 450),
     );
     // Damped oscillation: a few back-and-forth wiggles that settle down.
-    _shakeAnimation = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0, end: -12), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: -12, end: 10), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: 10, end: -8), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: -8, end: 6), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: 6, end: -3), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: -3, end: 0), weight: 1),
-    ]).animate(
-      CurvedAnimation(parent: _shakeController, curve: Curves.easeOut),
-    );
+    _shakeAnimation = TweenSequence<double>(
+      [
+        TweenSequenceItem(tween: Tween(begin: 0, end: -12), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: -12, end: 10), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: 10, end: -8), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: -8, end: 6), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: 6, end: -3), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: -3, end: 0), weight: 1),
+      ],
+    ).animate(CurvedAnimation(parent: _shakeController, curve: Curves.easeOut));
   }
 
   @override
@@ -596,13 +586,21 @@ class _AuctionCardState extends State<AuctionCard>
         child: Stack(
           alignment: Alignment.center,
           children: [
-            Image.asset(
-              widget.image,
+            SizedBox(
+              width: double.infinity,
               height: size.height * 0.4,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Image.asset(widget.image, height: 400, fit: BoxFit.contain),
+                    if (widget.locked)
+                      const Positioned(top: 12, right: 12, child: LockIcon()),
+                  ],
+                ),
+              ),
             ),
-
-            if (widget.locked)
-              const Positioned(top: 0, right: 5, child: LockIcon()),
 
             Positioned(
               bottom: 0,
@@ -616,12 +614,13 @@ class _AuctionCardState extends State<AuctionCard>
                     builder: (context) {
                       return Dialog(
                         backgroundColor: AppTheme.navyBlue,
-                        insetPadding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: AuctionInfoDialog(mode: widget.mode)
+                        insetPadding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                        ),
+                        child: AuctionInfoDialog(mode: widget.mode),
                       );
                     },
                   );
-
                 },
               ),
             ),
@@ -631,29 +630,31 @@ class _AuctionCardState extends State<AuctionCard>
     );
   }
 }
-
-/// ================= LOCK ICON =================
 class LockIcon extends StatelessWidget {
   const LockIcon({super.key});
 
   @override
   Widget build(BuildContext context) {
     return CircleAvatar(
+      radius: 40,
       backgroundColor: Colors.black54.withValues(alpha: 0.2),
-      child: Icon(Icons.lock, color: Colors.amber),
+      child: const Icon(
+        Icons.lock,
+        color: Colors.amber,
+        size: 48,
+      ),
     );
   }
 }
+/// ================= LOCK ICON =================
+
 
 /// ================= INFO ICON =================
 class InfoIcon extends StatelessWidget {
   final bool isLocked;
   final void Function()? onTap;
 
-  const InfoIcon({super.key, 
-    required this.isLocked,
-    this.onTap,
-  });
+  const InfoIcon({super.key, required this.isLocked, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -661,11 +662,7 @@ class InfoIcon extends StatelessWidget {
       onTap: onTap,
       child: CircleAvatar(
         backgroundColor: Colors.black54.withValues(alpha: 0.2),
-        child: Icon(
-          Icons.info_outline,
-          color: AppTheme.borderGold,
-          size: 18,
-        ),
+        child: Icon(Icons.info_outline, color: AppTheme.borderGold, size: 18),
       ),
     );
   }
@@ -678,7 +675,8 @@ class TopActionButton extends StatelessWidget {
   final double iconSize;
   final VoidCallback? onTap;
 
-  const TopActionButton({super.key, 
+  const TopActionButton({
+    super.key,
     required this.icon,
     required this.title,
     required this.iconSize,
@@ -699,7 +697,7 @@ class TopActionButton extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.bold,
             ),
-          )
+          ),
         ],
       ),
     );
@@ -713,7 +711,8 @@ class BottomButton extends StatelessWidget {
   final double opacity;
   final void Function()? onTap;
 
-  const BottomButton({super.key, 
+  const BottomButton({
+    super.key,
     required this.icon,
     required this.title,
     required this.onTap,
@@ -726,7 +725,8 @@ class BottomButton extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          Image.asset(icon, width: 50),
+          Image.asset(icon, width: 50, height: 50, fit: BoxFit.contain),
+
           const SizedBox(width: 5),
           Text(
             title,
@@ -794,10 +794,7 @@ class GameErrorOverlay extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: onRetry,
-                child: const Text("RETRY"),
-              )
+              ElevatedButton(onPressed: onRetry, child: const Text("RETRY")),
             ],
           ),
         ),

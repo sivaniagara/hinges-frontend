@@ -12,11 +12,37 @@ import '../../../game/presentation/pages/game_screen.dart';
 import '../../../home/presentation/widgets/app_background.dart';
 import 'mini_auction_screen.dart';
 
-class JoinRoom extends StatelessWidget {
-  final MiniAuctionLiteMode mode;
-  JoinRoom({super.key, required this.mode});
+//class JoinRoom extends StatelessWidget {
+ // final MiniAuctionLiteMode mode;
+ // JoinRoom({super.key, required this.mode});
 
-  TextEditingController roomCodeController = TextEditingController();
+  //TextEditingController roomCodeController = TextEditingController();
+ // final TextEditingController roomCodeController =
+ // TextEditingController();
+
+ // @override
+//  Widget build(BuildContext context) {
+class JoinRoom extends StatefulWidget {
+  final MiniAuctionLiteMode mode;
+
+  const JoinRoom({
+    super.key,
+    required this.mode,
+  });
+
+  @override
+  State<JoinRoom> createState() => _JoinRoomState();
+}
+
+class _JoinRoomState extends State<JoinRoom> {
+  final TextEditingController roomCodeController =
+  TextEditingController();
+
+  @override
+  void dispose() {
+    roomCodeController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,10 +100,11 @@ class JoinRoom extends StatelessWidget {
                       GestureDetector(
                         onTap: (){
                           context.go('/game', extra: {
-                            "mode": mode,
+                            "mode": widget.mode,
                             "matchType": MatchTypeEnum.roomMatch,
                             "roomCode": roomCodeController.text.trim(),
-                            "id": mode.miniAuctionItem.id
+                          //  "id": mode.miniAuctionItem.id
+                            "id": widget.mode.miniAuctionItem.id
                           });
                         },
                         child: Container(
@@ -128,7 +155,10 @@ class JoinRoom extends StatelessWidget {
                                 color: AppTheme.borderGold,
                               ),
                             ),
-                            Text('  ${mode.miniAuctionItem.name.toUpperCase()} ROOM  ', style: GoogleFonts.rajdhani(textStyle: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),),
+                            Text('  '
+                            //    '${mode.miniAuctionItem.name.toUpperCase()} ROOM  ',
+                              '  ${widget.mode.miniAuctionItem.name.toUpperCase()} ROOM  ',
+                              style: GoogleFonts.rajdhani(textStyle: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),),
                           ],
                         ),
                       ),

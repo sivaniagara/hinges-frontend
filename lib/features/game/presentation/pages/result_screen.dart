@@ -678,7 +678,7 @@ class _RowRevealState extends State<_RowReveal> with SingleTickerProviderStateMi
             transform: Matrix4.identity()
               ..setEntry(3, 2, 0.0018) // perspective
               ..rotateX(angle)
-              ..translate(0.0, -liftOffset),
+              ..translateByDouble(0.0, -liftOffset, 0.0, 1.0),
             child: child,
           ),
         );

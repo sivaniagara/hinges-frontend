@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -48,15 +49,15 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       emit(RoomCodeLoading());
       final result = await getRoomCodeUseCase(NoParams());
       result.fold(
-        (failure) => emit(RoomCodeError(failure.message)),
-        (roomCodeEntity) => emit(RoomCodeLoaded(roomCodeEntity.roomCode)),
+            (failure) => emit(RoomCodeError(failure.message)),
+            (roomCodeEntity) => emit(RoomCodeLoaded(roomCodeEntity.roomCode)),
       );
     });
 
     // ================= FETCH GAME =================
     on<FetchGameData>((event, emit) async {
       try {
-        print("FetchGameData event called");
+        developer.log("FetchGameData event called");
         emit(GameLoading());
 
         final result = await getGameDataUseCase(
@@ -72,11 +73,11 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
         await result.fold(
               (failure) async {
-                print("FetchGameData failure : ${failure.message}");
-                emit(GameError(failure.message));
-              },
+            developer.log("FetchGameData failure : ${failure.message}");
+            emit(GameError(failure.message));
+          },
               (gameData) async {
-                print("gameData  ${gameData.lastMessage}");
+            developer.log("gameData  ${gameData.lastMessage}");
             _matchId = gameData.matchId;
             final wsUrl = GameUrls.connectMatch
                 .replaceFirst(':matchId', gameData.matchId);
@@ -87,7 +88,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
                   (failure) =>
                   emit(GameError('Failed to connect: ${failure.message}')),
                   (_) {
-                    print("websocket connected.....");
+                developer.log("websocket connected.....");
                 _reconnectAttempts = 0;
 
                 emit(
@@ -116,7 +117,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
           },
         );
       } catch (e) {
-        print('Error: $e');
+        developer.log('Error: $e');
         emit(GameError(e.toString()));
       }
     });
@@ -138,7 +139,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     // ================= RECONNECT SOCKET =================
     on<ReconnectSocket>((event, emit) async {
       if (_matchId == null) return;
-      
+
       if (state is GameLoaded) {
         emit((state as GameLoaded).copyWith(isReconnecting: true));
       } else {
@@ -149,15 +150,15 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       final result = await webSocketService.connect(wsUrl);
 
       result.fold(
-        (failure) => emit(GameError("Reconnect failed: ${failure.message}")),
-        (_) {
+            (failure) => emit(GameError("Reconnect failed: ${failure.message}")),
+            (_) {
           _reconnectAttempts = 0;
           _isReconnecting = false;
-          
+
           if (state is GameLoaded) {
             emit((state as GameLoaded).copyWith(isReconnecting: false));
           }
-          
+
           add(SendGameMessage({'payload_code': 100}));
           _listenToSocket();
         },
@@ -183,7 +184,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       emit(currentState.copyWith(isReconnecting: true));
 
       final delaySeconds = 2 * _reconnectAttempts; // exponential backoff
-      print("Reconnecting in $delaySeconds seconds...");
+      developer.log("Reconnecting in $delaySeconds seconds...");
 
       await Future.delayed(Duration(seconds: delaySeconds));
 
@@ -194,17 +195,17 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
       result.fold(
             (failure) {
-          print("Reconnect failed");
+          developer.log("Reconnect failed");
           _isReconnecting = false;
           add(GameSocketDisconnected());
         },
             (_) {
-          print("Reconnected successfully");
+          developer.log("Reconnected successfully");
           _reconnectAttempts = 0;
           _isReconnecting = false;
 
           emit(currentState.copyWith(isReconnecting: false));
-          
+
           add(SendGameMessage({'payload_code': 100}));
 
           _listenToSocket();
@@ -221,7 +222,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     });
 
     on<ReactEvent>((event, emit){
-      print("event.message : ${event.message.length}");
+      developer.log("event.message : ${event.message.length}");
       Map<String, dynamic> dataToSend = {
         'user_id': event.userId,
         'message': event.message,
@@ -233,7 +234,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     on<MessageShowed>((event, emit){
       if(state is! GameLoaded) return;
       final currentState = state as GameLoaded;
-      
+
       final updatedGameData = currentState.gameData.copyWith(
         lastMessage: currentState.gameData.lastMessage.copyWith(isShowed: true),
       );
@@ -244,8 +245,8 @@ class GameBloc extends Bloc<GameEvent, GameState> {
           )
       );
     });
-    
-    
+
+
 
     // ================= SEND MESSAGE =================
     on<SendGameMessage>((event, emit) {
@@ -276,7 +277,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
             game.breakExpiresAt!, game.serverTime!, 5)
             : null,
       ));
-      print('emited......');
+      developer.log('emited......');
 
       if (game.matchStatus == MatchStatusEnum.started) {
         _startAuctionTimer();
@@ -294,7 +295,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       if (currentState.gameData.matchStatus ==
           MatchStatusEnum.notStarted) {
         final newValue =
-            (currentState.remainingSecondsToStart ?? 0) - 1;
+            currentState.remainingSecondsToStart - 1;
 
         emit(currentState.copyWith(
           remainingSecondsToStart: newValue > 0 ? newValue : 0,
@@ -310,7 +311,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
       final remaining =
           currentState.remainingSecondsToExpireAuctionPlayer;
-      print("remaining :: ${currentState.remainingSecondsToExpireAuctionPlayer}");
+      developer.log("remaining :: ${currentState.remainingSecondsToExpireAuctionPlayer}");
 
       if (remaining != null && remaining > 0) {
         emit(currentState.copyWith(
@@ -326,7 +327,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
       final remaining =
           currentState.remainingSecondsToExpireBreak;
-      print("break remaining :: ${currentState.remainingSecondsToExpireBreak}");
+      developer.log("break remaining :: ${currentState.remainingSecondsToExpireBreak}");
 
       if (remaining != null && remaining > 0) {
         emit(currentState.copyWith(
@@ -339,16 +340,16 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       final result = await exitMatchUseCase(
         ExitMatchParams(userId: event.userId, matchId: event.matchId),
       );
-      
+
       result.fold(
-        (failure) {
+            (failure) {
           emit(GameExitError(failure.message));
           // Restore previous state after emitting error to allow subsequent actions
           if (state is GameLoaded) {
-            emit(state as GameLoaded); 
+            emit(state as GameLoaded);
           }
         },
-        (_) {
+            (_) {
           emit(GameExitSuccess());
         },
       );
@@ -367,7 +368,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
     _gameDataSubscription = webSocketService.stream.listen(
           (message) {
-            print("message => $message");
+        developer.log("message => $message");
         if (state is! GameLoaded) return;
 
         final currentState = state as GameLoaded;
@@ -379,11 +380,11 @@ class GameBloc extends Bloc<GameEvent, GameState> {
             oldModel.dataFromWebSocket(message)));
       },
       onDone: () {
-        print("Socket closed");
+        developer.log("Socket closed");
         add(GameSocketDisconnected());
       },
       onError: (error, stackTrace) {
-        print("Socket error: $error");
+        developer.log("Socket error: $error");
         add(GameSocketDisconnected());
       },
       cancelOnError: true,
@@ -601,7 +602,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     }else if(position >= 4 && position <= 5){
       return 'WK ${getRoleCount(4, 5, position)}';
     }else if(position >= 6 && position <= 9){
-     return 'AL ${getRoleCount(6, 9, position)}';
+      return 'AL ${getRoleCount(6, 9, position)}';
     }else if(position >= 10 && position <= 12){
       return 'BWL ${getRoleCount(10, 12, position)}';
     }else{

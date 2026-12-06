@@ -1,3 +1,6 @@
+
+import 'dart:developer' as developer;
+
 import 'package:audioplayers/audioplayers.dart';
 
 class AudioManager {
@@ -8,7 +11,7 @@ class AudioManager {
     _player.setReleaseMode(ReleaseMode.stop);
   }
 
-  /// 🔥 Warmup to remove first delay
+  /// Warmup to remove first delay
   Future<void> warmUp(String assetPath) async {
     try {
       await _player.setVolume(0); // mute
@@ -17,7 +20,10 @@ class AudioManager {
       await _player.stop();
       await _player.setVolume(1); // restore
     } catch (e) {
-      print("Warmup error: $e");
+      developer.log(
+        'Warmup error: $e',
+        name: 'AudioManager',
+      );
     }
   }
 
@@ -26,7 +32,10 @@ class AudioManager {
       await _player.stop();
       await _player.play(AssetSource(assetPath));
     } catch (e) {
-      print("Error playing sound: $e");
+      developer.log(
+        'Error playing sound: $e',
+        name: 'AudioManager',
+      );
     }
   }
 

@@ -9,10 +9,7 @@ import 'package:hinges_frontend/features/login/presentation/widgets/mandala_back
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_images.dart';
-import '../../../../core/utils/audio_manager.dart';
-import '../../../../core/utils/so_loud.dart';
 import '../../../login/presentation/widgets/shared_decorations.dart';
-import '../widgets/app_background.dart';
 
 /// Rule book detail screen for "Mini Auction Lite".
 ///
@@ -32,7 +29,6 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
   static final List<_RuleCategory> _categories = [
     _RuleCategory(
       label: 'OVERVIEW',
-      icon: Icons.info_outline,
       accent: const Color(0xFFFDC830),
       sections: [
         _RuleSection(
@@ -55,7 +51,6 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
     ),
     _RuleCategory(
       label: 'SQUAD & BOWLING',
-      icon: Icons.groups_outlined,
       accent: const Color(0xFF4FC3F7),
       sections: [
         _RuleSection(
@@ -152,7 +147,6 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
     ),
     _RuleCategory(
       label: 'BIDDING & QUALIFICATION',
-      icon: Icons.gavel_outlined,
       accent: const Color(0xFFFFA451),
       sections: [
         _RuleSection(
@@ -213,7 +207,6 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
     ),
     _RuleCategory(
       label: 'RESULTS & PRIZES',
-      icon: Icons.emoji_events_outlined,
       accent: const Color(0xFFE85D9E),
       sections: [
         _RuleSection(
@@ -284,17 +277,11 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
     ),
   ];
 
-  // Scroll-sync plumbing -----------------------------------------------
-  //
-  // All categories now live in ONE continuous scroll view (like a
-  // document). The rail on the left just shows "P1, P2, P3 ..." markers.
-  // - Scrolling the content updates which rail tab is highlighted.
-  // - Tapping a rail tab smooth-scrolls the content to that section.
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _viewportKey = GlobalKey();
-  late final List<GlobalKey> _sectionKeys = List.generate(_categories.length, (_) => GlobalKey());
-
+  final List<GlobalKey> _sectionKeys = List.generate(17, (_) => GlobalKey());
   int _activeIndex = 0;
+  int _scrollRequest = 0;
   bool _isProgrammaticScroll = false;
 
   @override
@@ -310,43 +297,41 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
     super.dispose();
   }
 
-  double? _sectionTopWithinViewport(GlobalKey key) {
-    final viewportBox = _viewportKey.currentContext?.findRenderObject() as RenderBox?;
-    final sectionBox = key.currentContext?.findRenderObject() as RenderBox?;
-    if (viewportBox == null || sectionBox == null || !sectionBox.attached) return null;
-    return sectionBox.localToGlobal(Offset.zero, ancestor: viewportBox).dy;
-  }
-
   void _syncActiveIndexWithScroll() {
-    if (_isProgrammaticScroll) return;
-    const activationLine = 40.0; // treat a section as "current" once its header nears the top
-    int newIndex = _activeIndex;
+    if (_isProgrammaticScroll || !mounted) return;
+    final viewport = _viewportKey.currentContext?.findRenderObject() as RenderBox?;
+    if (viewport == null || !viewport.attached) return;
+    int next = 0;
     for (int i = 0; i < _sectionKeys.length; i++) {
-      final top = _sectionTopWithinViewport(_sectionKeys[i]);
-      if (top == null) continue;
-      if (top <= activationLine) {
-        newIndex = i;
-      } else {
-        break;
-      }
+      final box = _sectionKeys[i].currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.attached) continue;
+      final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+      if (top <= 12) next = i;
     }
-    if (newIndex != _activeIndex) setState(() => _activeIndex = newIndex);
+    if (next != _activeIndex) setState(() => _activeIndex = next);
   }
 
-  Future<void> _scrollToCategory(int index) async {
-    final top = _sectionTopWithinViewport(_sectionKeys[index]);
-    if (top == null || !_scrollController.hasClients) {
-      setState(() => _activeIndex = index);
-      return;
-    }
-    final target = (_scrollController.offset + top - 6).clamp(0.0, _scrollController.position.maxScrollExtent);
-
+  Future<void> _scrollToPoint(int index) async {
+    final target = _sectionKeys[index].currentContext;
+    if (target == null) return;
+    final request = ++_scrollRequest;
     setState(() {
       _activeIndex = index;
       _isProgrammaticScroll = true;
     });
-    await _scrollController.animateTo(target, duration: const Duration(milliseconds: 420), curve: Curves.easeInOutCubic);
-    _isProgrammaticScroll = false;
+    try {
+      await Scrollable.ensureVisible(
+        target,
+        alignment: 0,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeInOutCubic,
+      );
+    } finally {
+      if (mounted && request == _scrollRequest) {
+        _isProgrammaticScroll = false;
+        _syncActiveIndexWithScroll();
+      }
+    }
   }
 
   @override
@@ -355,12 +340,12 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
       color: Theme.of(context).colorScheme.surface,
       child: MandalaBackground(
         animateContent: false,
+        showParticle: false,
         backGroundColor: AppTheme.deepNavy,
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Column(
             children: [
-              const SizedBox(height: 10),
               _Header(onBack: () {
                 context.pop();
               }),
@@ -371,27 +356,57 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _CategoryRail(
-                      categories: _categories,
+                    _PointRail(
+                      titles: [
+                        for (final category in _categories)
+                          for (final section in category.sections) section.title,
+                      ],
                       activeIndex: _activeIndex,
-                      onTap: _scrollToCategory,
+                      onTap: _scrollToPoint,
                     ),
                     Expanded(
-                      child: Container(
-                        key: _viewportKey,
-                        child: ListView(
-                         cacheExtent: 8000,
-                          controller: _scrollController,
-                          padding: const EdgeInsets.fromLTRB(10, 2, 16, 24),
-                          children: [
-                            for (int i = 0; i < _categories.length; i++)
-                              _CategorySection(
-                                key: _sectionKeys[i],
-                                category: _categories[i],
-                                isLast: i == _categories.length - 1,
-                              ),
-                          ],
-                        ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          return SingleChildScrollView(
+                            key: _viewportKey,
+                            controller: _scrollController,
+                            padding: const EdgeInsets.fromLTRB(10, 2, 16, 24),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final category in _categories)
+                                  for (final section in category.sections)
+                                    if (section.number != '17')
+                                      KeyedSubtree(
+                                        key: _sectionKeys[int.parse(section.number) - 1],
+                                        child: Semantics(
+                                          label: category.label,
+                                          child: _RuleCard(section: section, accent: category.accent),
+                                        ),
+                                      )
+                                    else
+                                      Padding(
+                                        key: _sectionKeys[16],
+                                        padding: const EdgeInsets.only(top: 8),
+                                        child: ConstrainedBox(
+                                          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                                          child: _Glass(
+                                            padding: const EdgeInsets.all(14),
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                                              children: [
+                                                const Center(child: GoldenTitle(title: 'ABBREVIATIONS', fontSize: 18)),
+                                                const SizedBox(height: 10),
+                                                _RuleTableView(table: section.table!, accent: category.accent),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                              ],
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ],
@@ -418,39 +433,74 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 64,
+      height: 60,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Positioned(
-            left: 20,
-            top: 0,
-            child: Image.asset(AppImages.ruleBookMenuIcon, width: 60),
-          ),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Image.asset(AppImages.goldenStarLine, width: 46),
+              Image.asset(AppImages.goldenStarLine, width: 50),
               const SizedBox(width: 10),
-              ShaderMask(
-                shaderCallback: (bounds) => const LinearGradient(
-                  colors: [Color(0xFFFDE08D), Color(0xFFFDC830), Color(0xFFFFD700)],
-                ).createShader(bounds),
-                child: const GoldenTitle(title: 'MINI AUCTION LITE', fontSize: 22),
+              Container(
+                width: 240,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xff082F5D),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: AppTheme.borderGold,
+                    width: 1.5,
+                  ),
+                ),
+                child: const GoldenTitle(
+                  title: 'MINI AUCTION LITE',
+                  fontSize: 20,
+                ),
               ),
               const SizedBox(width: 10),
               Transform(
                 alignment: Alignment.center,
                 transform: Matrix4.rotationY(math.pi),
-                child: Image.asset(AppImages.goldenStarLine, width: 46),
+                child: Image.asset(AppImages.goldenStarLine, width: 50),
               ),
             ],
           ),
+          // ================= RULE BOOK ICON =================
+
           Positioned(
-            right: 16,
+            left: 5,
+            top: 5,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(
+                  AppImages.ruleBookMenuIcon,
+                  width: 50,
+                  height: 50,
+                  fit: BoxFit.contain,
+                ),
+
+                const SizedBox(width: 5),
+
+                Text(
+                  'RULE BOOK',
+                  style: GoogleFonts.roboto(
+                    color: AppTheme.borderGold,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            right: 5,
+            top: 5,
             child: GestureDetector(
               onTap: onBack,
-              child: Image.asset(AppImages.backMenuIcon, width: 46),
+              child: Image.asset(AppImages.backMenuIcon, width: 40),
             ),
           ),
         ],
@@ -505,160 +555,65 @@ class _OrnamentDivider extends StatelessWidget {
 // Highlights the category currently in view and scrolls to a category when tapped.
 // ---------------------------------------------------------------------------
 
-class _CategoryRail extends StatelessWidget {
-  final List<_RuleCategory> categories;
+class _PointRail extends StatelessWidget {
+  final List<String> titles;
   final int activeIndex;
   final ValueChanged<int> onTap;
 
-  const _CategoryRail({required this.categories, required this.activeIndex, required this.onTap});
+  const _PointRail({required this.titles, required this.activeIndex, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 12, right: 6),
-      child: _Glass(
-        borderRadius: 20,
-        opacity: 0.10,
-        borderOpacity: 0.14,
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-        child: SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (int i = 0; i < categories.length; i++) ...[
-                _RailTab(
-                  index: i,
-                  category: categories[i],
-                  active: i == activeIndex,
-                  onTap: () => onTap(i),
-                ),
-                if (i != categories.length - 1)
-                  Container(
-                    width: 2,
-                    height: 20,
-                    margin: const EdgeInsets.symmetric(vertical: 3),
-                    decoration: BoxDecoration(
-                      color: (i < activeIndex ? AppTheme.borderGold : Colors.white24).withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(1),
+    return Container(
+      width: (MediaQuery.sizeOf(context).width * 0.34).clamp(155.0, 270.0).toDouble(),
+      margin: const EdgeInsets.only(left: 10, right: 4, bottom: 8),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xff082F5D),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppTheme.borderGold, width: 1.5),
+      ),
+      child: ListView.separated(
+        padding: EdgeInsets.zero,
+        itemCount: titles.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 3),
+        itemBuilder: (context, index) {
+          final active = index == activeIndex;
+          final color = active ? const Color(0xff082F5D) : AppTheme.borderGold;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onTap(index),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              constraints: const BoxConstraints(minHeight: 30),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              decoration: BoxDecoration(
+                color: active ? AppTheme.borderGold : const Color(0xff082F5D),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 25,
+                    child: Text('${index + 1}.', style: GoogleFonts.rajdhani(color: color, fontSize: 13, fontWeight: FontWeight.bold)),
+                  ),
+                  Expanded(
+                    child: Text(
+                      titles[index],
+                      softWrap: true,
+                      style: GoogleFonts.rajdhani(
+                        color: color,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RailTab extends StatelessWidget {
-  final int index;
-  final _RuleCategory category;
-  final bool active;
-  final VoidCallback onTap;
-
-  const _RailTab({required this.index, required this.category, required this.active, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        playTap();
-        onTap();
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-        width: 44,
-        height: 44,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: active
-              ? const LinearGradient(colors: [Color(0xFFFDE08D), Color(0xFFFDC830)])
-              : LinearGradient(colors: [Colors.white.withValues(alpha: 0.06), Colors.white.withValues(alpha: 0.03)]),
-          border: Border.all(
-            color: active ? AppTheme.borderGold.withValues(alpha: 0.9) : category.accent.withValues(alpha: 0.45),
-            width: active ? 1.4 : 1,
-          ),
-          boxShadow: active
-              ? [BoxShadow(color: AppTheme.borderGold.withValues(alpha: 0.5), blurRadius: 12, spreadRadius: 0.5)]
-              : null,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(category.icon, size: 14, color: active ? Colors.black : category.accent.withValues(alpha: 0.9)),
-            const SizedBox(height: 1),
-            Text(
-              'P${index + 1}',
-              style: GoogleFonts.rajdhani(
-                color: active ? Colors.black : Colors.white60,
-                fontSize: 8.5,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.2,
+                ],
               ),
             ),
-          ],
-        ),
+          );
+        },
       ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Content — every category renders inline, one after another, inside a
-// single continuous scroll view (like pages in a document).
-// ---------------------------------------------------------------------------
-
-class _CategorySection extends StatelessWidget {
-  final _RuleCategory category;
-  final bool isLast;
-
-  const _CategorySection({super.key, required this.category, required this.isLast});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (int i = 0; i < category.sections.length; i++)
-          _FadeIn(index: i, child: _RuleCard(section: category.sections[i], accent: category.accent)),
-        if (category.label == 'GLOSSARY')
-          Padding(
-            padding: const EdgeInsets.only(top: 2, bottom: 8),
-            child: _RuleNote(
-              text: 'All player names, character images, ratings, attributes, and other in-game content are entirely fictional and created solely for entertainment and gameplay purposes.',
-              accent: category.accent,
-            ),
-          ),
-        SizedBox(height: isLast ? 4 : 20),
-      ],
-    );
-  }
-}
-
-class _FadeIn extends StatelessWidget {
-  final int index;
-  final Widget child;
-
-  const _FadeIn({required this.index, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    final delay = (index * 50).clamp(0, 260);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 280 + delay),
-      curve: Curves.easeOut,
-      builder: (context, value, child) => Opacity(
-        opacity: value,
-        child: Transform.translate(offset: Offset(0, (1 - value) * 10), child: child),
-      ),
-      child: child,
     );
   }
 }
@@ -669,17 +624,13 @@ class _FadeIn extends StatelessWidget {
 
 class _Glass extends StatelessWidget {
   final Widget child;
-  final double borderRadius;
   final double opacity;
-  final double borderOpacity;
   final EdgeInsets padding;
   final Color? tint;
 
   const _Glass({
     required this.child,
-    this.borderRadius = 14,
     this.opacity = 0.08,
-    this.borderOpacity = 0.18,
     this.padding = EdgeInsets.zero,
   }) : tint = null;
 
@@ -687,15 +638,15 @@ class _Glass extends StatelessWidget {
   Widget build(BuildContext context) {
     final base = tint ?? Colors.white;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(borderRadius),
+      borderRadius: BorderRadius.circular(6),
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: Container(
           padding: padding,
           decoration: BoxDecoration(
             color: base.withValues(alpha: opacity),
-            borderRadius: BorderRadius.circular(borderRadius),
-            border: Border.all(color: (tint ?? AppTheme.borderGold).withValues(alpha: borderOpacity), width: 1),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: AppTheme.borderGold, width: 1.5),
           ),
           child: child,
         ),
@@ -710,11 +661,10 @@ class _Glass extends StatelessWidget {
 
 class _RuleCategory {
   final String label;
-  final IconData icon;
   final Color accent;
   final List<_RuleSection> sections;
 
-  const _RuleCategory({required this.label, required this.icon, required this.accent, required this.sections});
+  const _RuleCategory({required this.label, required this.accent, required this.sections});
 }
 
 class _RuleTable {
@@ -774,9 +724,7 @@ class _RuleCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: _Glass(
-        borderRadius: 16,
         opacity: 0.09,
-        borderOpacity: 0.16,
         padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
         child: Stack(
           children: [
@@ -1045,30 +993,3 @@ class _Footnote extends StatelessWidget {
   }
 }
 
-class _RuleNote extends StatelessWidget {
-  final String text;
-  final Color accent;
-
-  const _RuleNote({required this.text, required this.accent});
-
-  @override
-  Widget build(BuildContext context) {
-    return _Glass(
-      borderRadius: 12,
-      opacity: 0.06,
-      borderOpacity: 0.12,
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        children: [
-          Icon(Icons.auto_awesome, size: 15, color: accent.withValues(alpha: 0.7)),
-          const SizedBox(height: 7),
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.rajdhani(color: Colors.white54, fontSize: 10.5, fontStyle: FontStyle.italic, height: 1.4),
-          ),
-        ],
-      ),
-    );
-  }
-}

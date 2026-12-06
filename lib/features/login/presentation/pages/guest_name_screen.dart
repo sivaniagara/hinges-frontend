@@ -7,7 +7,6 @@ import '../../../../core/presentation/widgets/long_button.dart';
 import '../../../../core/utils/app_images.dart';
 import '../../../../core/utils/dialog_box_and_bottom_sheet_utils.dart';
 import '../bloc/user_auth_bloc.dart';
-import '../widgets/custom_text_field.dart';
 
 class GuestNameScreen extends StatefulWidget {
   final bool isBottomSheet;

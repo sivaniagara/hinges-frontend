@@ -5,19 +5,18 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:hinges_frontend/features/login/presentation/widgets/mandala_background.dart';
 
-import '../../../../core/di/dependency_injection.dart';
+//import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_images.dart';
-import '../../../../core/utils/app_sounds.dart';
-import '../../../../core/utils/audio_manager.dart';
+//import '../../../../core/utils/app_sounds.dart';
+//import '../../../../core/utils/audio_manager.dart';
 import '../../../../core/utils/so_loud.dart';
 import '../../../login/presentation/bloc/user_auth_bloc.dart';
 import '../../../login/presentation/widgets/shared_decorations.dart';
 import '../../domain/entities/user_data_entity.dart';
-import '../widgets/app_background.dart';
+//import '../widgets/app_background.dart';
 
 class ProfileScreen extends StatelessWidget {
   final UserDataEntity userData;
@@ -28,230 +27,285 @@ class ProfileScreen extends StatelessWidget {
     final size = MediaQuery.of(context).size;
     return AdaptiveStatusBar(
       color: Theme.of(context).colorScheme.surface,
-      child: MandalaBackground(
-        animateContent: false,
-        backGroundColor: AppTheme.deepNavy,
+      child: Container(
+        color: AppTheme.deepNavy,
         child: Scaffold(
           backgroundColor: Colors.transparent,
-        //  body: Column(
-        //    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        //    children: [
-        body: Transform.translate(
-          offset: const Offset(0, -10),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          body: Stack(
+            fit: StackFit.expand,
             children: [
-              SizedBox(
-                width: double.infinity,
-                height: 80,
-                child: Stack(
-                  children: [
-                    Center(
-                      child: Row(
-                        spacing: 10,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.asset(
-                            AppImages.goldenStarLine,
-                            width: 50,
+              // IBL background pattern — upright, staggered logos
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ClipRect(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        const double logoSize = 55;
+                        const double horizontalGap = 110;
+                        const double verticalGap = 90;
+                        final columns =
+                            (constraints.maxWidth / horizontalGap).ceil() + 1;
+                        final rows =
+                            (constraints.maxHeight / verticalGap).ceil() + 1;
+
+                        return Opacity(
+                          opacity: 0.06,
+                          child: Stack(
+                            children: [
+                              for (int row = 0; row < rows; row++)
+                                for (int col = -1; col < columns; col++)
+                                  Positioned(
+                                    left: col * horizontalGap +
+                                        (row.isOdd ? horizontalGap / 2 : 0) + 15,
+                                    top: row * verticalGap + 10,
+                                    child: Image.asset(
+                                      AppImages.indianBiddingLeague,
+                                      width: logoSize,
+                                      height: logoSize,
+                                      fit: BoxFit.contain,
+                                    ),
+                                  ),
+                            ],
                           ),
-                          const GoldenTitle(
-                            title: 'USER PROFILE',
-                            fontSize: 32,
-                          ),
-                          Transform(
-                            alignment: Alignment.center,
-                            transform: Matrix4.rotationY(math.pi),
-                            child: Image.asset(
-                              AppImages.goldenStarLine,
-                              width: 50,
-                            ),
-                          ),
-                        ],
-                      ),
-                   ),
-                    Positioned(
-                      right: 5,
-                      top: 5,
-                      child: GestureDetector(
-                        onTap: () {
-                          playVibrateOnly(duration: 10);
-                          context.pop();
-                        },
-                        child: Image.asset(AppImages.homeMenuIcon, width: 60),
-                      ),
+                        );
+                      },
                     ),
-                  ],
+                  ),
                 ),
               ),
-              Container(
-                width: size.width * 0.86,
-                height: size.height * 0.3,
-                decoration: BoxDecoration(
-                    color: Colors.black45,
-                    borderRadius: BorderRadius.circular(12),
-                  image: DecorationImage(
-                      image: AssetImage(AppImages.goldenChamberFrame),
-                      fit: BoxFit.fill
-                  )
-                ),
-                child: Row(
-                  spacing: 10,
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    Image.asset(
-                      AppImages.user,
-                      width: size.height * 0.2,
-                      height: size.height * 0.2,
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              Column(
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    height: 60,
+                    child: Stack(
                       children: [
-                        Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: userData.userName,
-                                style: GoogleFonts.rajdhani(
-                                  color: AppTheme.borderGold,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              TextSpan(
-                                text: '  IBL ID : ',
-                                style: GoogleFonts.rajdhani(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              TextSpan(
-                                text: userData.userId.split('').take(6).join('').toUpperCase(),
-                                style: GoogleFonts.rajdhani(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1.2,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          width: 280,
-                          height: 40,
-                          decoration: BoxDecoration(
-                              image: DecorationImage(
-                                  image: AssetImage(AppImages.goldenChamberFrame),
-                                  fit: BoxFit.fill
-                              )
-                          ),
+                        Center(
                           child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            spacing: 10,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Image.asset(
-                                  AppImages.coinsIcon,
-                                width: 30,
+                                AppImages.goldenStarLine,
+                                width: 50,
                               ),
-                              Text(
-                                "AVAILABLE COINS",
-                                style: GoogleFonts.rajdhani(
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
+                              Container(
+                                width: 200,
+                                height: 36,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xff082F5D),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: AppTheme.borderGold,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: const GoldenTitle(
+                                  title: 'USER PROFILE',
+                                  fontSize: 20,
                                 ),
                               ),
-                              Text(
-                                userData.coinWon.toString(),
-                                style: GoogleFonts.rajdhani(
-                                  color: AppTheme.borderGold,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
+                              Transform(
+                                alignment: Alignment.center,
+                                transform: Matrix4.rotationY(math.pi),
+                                child: Image.asset(
+                                  AppImages.goldenStarLine,
+                                  width: 50,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          spacing: 10,
-                          children: [
-                            FaIcon(FontAwesomeIcons.google, color: AppTheme.borderGold, size: 15,),
-                            Text(
-                              "LOGGED IN WITH GOOGLE",
-                              style: GoogleFonts.rajdhani(
-                                color: Colors.white,
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                              ),
+                        Positioned(
+                          right: 5,
+                          top: 5,
+                          child: GestureDetector(
+                            onTap: () {
+                              playVibrateOnly(duration: 10);
+                              context.pop();
+                            },
+                            child: Image.asset(
+                              AppImages.homeMenuIcon,
+                              width: 50, // A Size
                             ),
-                          ],
+                          ),
                         ),
                       ],
                     ),
-                    GestureDetector(
-                      onTap: (){
-                        playSoundFromList(4);
-                        showLogoutDialog(context);
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: Image.asset(
-                            AppImages.logoutFrame,
-                          width: 120,
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              SizedBox(
+                                width: size.width * 0.78,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  spacing: 4,
+                                  children: [
+                                    Row(
+                                      spacing: 8,
+                                      children: [
+                                        _profileCell(Image.asset(
+                                          AppImages.user,
+                                          width: 40,
+                                          height: 40,
+                                          fit: BoxFit.contain,
+                                        )),
+                                        _profileCell(Text(
+                                          userData.userName,
+                                          style: GoogleFonts.rajdhani(color: AppTheme.borderGold, fontSize: 14, fontWeight: FontWeight.bold),
+                                          )),
+                                        _profileCell(Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          spacing: 5,
+                                          children: [
+                                            FaIcon(FontAwesomeIcons.google, color: AppTheme.borderGold, size: 12),
+                                            Text('LOGGED IN WITH GOOGLE', style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                                          ],
+                                        )),
+                                      ],
+                                    ),
+                                    Row(
+                                      spacing: 8,
+                                      children: [
+                                        _profileCell(Text(
+                                          'IBL ID : ${userData.userId.split('').take(6).join('').toUpperCase()}',
+                                          style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                                        )),
+                                        _profileCell(Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          spacing: 6,
+                                          children: [
+                                            Image.asset(AppImages.coinsIcon, width: 20, height: 20, fit: BoxFit.contain),
+                                            Text('AVAILABLE COINS', style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                                            Text(userData.coinWon.toString(), style: GoogleFonts.rajdhani(color: AppTheme.borderGold, fontSize: 12, fontWeight: FontWeight.bold)),
+                                          ],
+                                        )),
+                                        _profileCell(GestureDetector(
+                                          onTap: () {
+                                            playSoundFromList(4);
+                                            showLogoutDialog(context);
+                                          },
+                                          child: Container(
+                                            width: 120,
+                                            height: 30,
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xff082F5D),
+                                              borderRadius: BorderRadius.circular(6),
+                                              border: Border.all(color: AppTheme.borderGold, width: 1.5),
+                                            ),
+                                            child: Text('LOG OUT', style: GoogleFonts.rajdhani(color: AppTheme.borderGold, fontSize: 14, fontWeight: FontWeight.bold)),
+                                          ),
+                                        )),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 0),
+                              Transform.translate(
+                                offset: const Offset(0, -8),
+                                child: Row(
+                                  spacing: 10,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    GoldenChamberCard(
+                                      image: AppImages.playedIcon,
+                                      title: 'AUCTION PLAYED',
+                                      value: userData.gamePlayed.toString(),
+                                      color: Color(0xff284441),
+                                    ),
+                                    GoldenChamberCard(
+                                      image: AppImages.qualifiedIcon,
+                                      title: 'QUALIFIED',
+                                      value: userData.qualified.toString(),
+                                      color: Color(0xff284441),
+                                    ),
+                                    GoldenChamberCard(
+                                      image: AppImages.unqualifiedIcon,
+                                      title: 'DISQUALIFIED',
+                                      value: userData.disqualified.toString(),
+                                      color: Color(0xff284441),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                spacing: 10,
+                                children: [
+                                  Image.asset(
+                                    AppImages.goldenStarLine,
+                                    width: 50,
+                                    fit: BoxFit.contain,
+                                  ),
+                                  Text(
+                                    'ACHIEVEMENTS',
+                                    style: GoogleFonts.rajdhani(
+                                      color: AppTheme.borderGold,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Transform(
+                                    alignment: Alignment.center,
+                                    transform: Matrix4.rotationY(math.pi),
+                                    child: Image.asset(
+                                      AppImages.goldenStarLine,
+                                      width: 50,
+                                      fit: BoxFit.contain,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                spacing: 10,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  GoldenChamberCard(
+                                    image: AppImages.firstPrize,
+                                    title: 'FIRST PRIZE',
+                                    value: userData.firstPrice.toString(),
+                                    color: Colors.black45,
+                                  ),
+                                  GoldenChamberCard(
+                                    image: AppImages.secondPrize,
+                                    title: 'SECOND PRIZE',
+                                    value: userData.secondPrice.toString(),
+                                    color: Colors.black45,
+                                  ),
+                                  GoldenChamberCard(
+                                    image: AppImages.thirdPrize,
+                                    title: 'THIRD PRIZE',
+                                    value: userData.thirdPrice.toString(),
+                                    color: Colors.black45,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    )
-
-                  ],
-                ),
-              ),
-              Row(
-                spacing: 10,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  GoldenChamberCard(image: AppImages.playedIcon, title: 'AUCTION PLAYED', value: userData.gamePlayed.toString(), color: Color(0xff284441),),
-                  GoldenChamberCard(image: AppImages.qualifiedIcon, title: 'QUALIFIED', value: userData.qualified.toString(), color: Color(0xff284441),),
-                  GoldenChamberCard(image: AppImages.unqualifiedIcon, title: 'DISQUALIFIED', value: userData.disqualified.toString(), color: Color(0xff284441),),
-                ],
-              ),
-              StarLine(
-                content: 'ACHIEVEMENTS',
-                fontSize: 14,
-              ),
-              Row(
-                spacing: 10,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  GoldenChamberCard(
-                    image: AppImages.firstPrize,
-                    title: 'FIRST PRIZE',
-                    value: userData.firstPrice.toString(),
-                    color: Colors.black45,
-                  ),
-                  GoldenChamberCard(
-                    image: AppImages.secondPrize,
-                    title: 'SECOND PRIZE',
-                    value: userData.secondPrice.toString(),
-                    color: Colors.black45,
-                  ),
-                  GoldenChamberCard(
-                    image: AppImages.thirdPrize,
-                    title: 'THIRD PRIZE',
-                    value: userData.thirdPrice.toString(),
-                    color: Colors.black45,
+                    ),
                   ),
                 ],
               ),
-              ],
-              ),
-              ),
-              ),
-              ),
-              );
-              }
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   void showLogoutDialog(BuildContext context) {
     showDialog(
@@ -274,125 +328,76 @@ class GoldenLogOutDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        /// 🔸 GOLDEN FRAME CONTAINER
-        SizedBox(
-          width: 500,
-          height: 200,
-          child: Stack(
+    return Container(
+      width: 390,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xff012255),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: AppTheme.borderGold, width: 1.5),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'ARE YOU SURE YOU WANT TO LOG OUT?',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.rajdhani(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Navy fill layer
-              Positioned.fill(
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppTheme.navyBlue,
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                  ),
+              Flexible(
+                child: _buildButton(
+                  title: 'YES',
+                  onTap: () {
+                    context.read<UserAuthBloc>().add(SignOutRequested());
+                    context.go('/login');
+                  },
                 ),
               ),
-              // Frame image layer
-              Positioned.fill(
-                child: Image.asset(
-                  AppImages.dialogFrame,
-                  fit: BoxFit.fill,
-                ),
-              ),
-              // Content layer
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-                child: Column(
-                  spacing: 20,
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    GoldenTitle(title: 'ARE YOU SURE YOU WANT TO LOGOUT', fontSize: 18,),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        GestureDetector(
-                          onTap: (){
-                            context.read<UserAuthBloc>().add(SignOutRequested());
-                            context.go('/login');
-                          },
-                          child: Container(
-                            width: 150,
-                            height: 50,
-                            decoration: BoxDecoration(
-                                color: const Color(0xff000F3A),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: AppTheme.borderGold,
-                                  width: 2,
-                                )
-                            ),
-                            child: Center(
-                              child: Text(
-                                  'YES',
-                                  style: GoogleFonts.rajdhani(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 20
-                                  )
-                              ),
-                            ),
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: (){
-                            Navigator.pop(context);
-                          },
-                          child: Container(
-                            width: 150,
-                            height: 50,
-                            decoration: BoxDecoration(
-                                color: const Color(0xff370000),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: AppTheme.borderGold,
-                                  width: 2,
-                                )
-                            ),
-                            child: Center(
-                              child: Text(
-                                  'NO',
-                                  style: GoogleFonts.rajdhani(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 20
-                                  )
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+              const SizedBox(width: 20),
+              Flexible(
+                child: _buildButton(
+                  title: 'NO',
+                  onTap: () => Navigator.pop(context),
                 ),
               ),
             ],
           ),
-        ),
+        ],
+      ),
+    );
+  }
 
-        /// 🔴 CLOSE BUTTON (TOP RIGHT)
-        Positioned(
-          right: 8,
-          top: 8,
-          child: GestureDetector(
-            onTap: () {
-              playVibrateOnly(duration: 10);
-              Navigator.pop(context);
-            },
-            child: Image.asset(
-                AppImages.cancel,
-              width: 40,
-            ),
+  Widget _buildButton({required String title, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 120,
+        height: 34,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: title == 'YES'
+              ? const Color(0xff000F3A)
+              : const Color(0xff370000),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: AppTheme.borderGold, width: 1.5),
+        ),
+        child: Text(
+          title,
+          style: GoogleFonts.rajdhani(
+            color: Colors.white,
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -402,67 +407,67 @@ class GoldenChamberCard extends StatelessWidget {
   final String title;
   final String value;
   final Color color;
-  const GoldenChamberCard({super.key, required this.image, required this.title, required this.value, required this.color});
+
+  const GoldenChamberCard({
+    super.key,
+    required this.image,
+    required this.title,
+    required this.value,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
-    return Container(
+
+    return SizedBox(
       width: size.width * 0.28,
       height: 70,
-      decoration: BoxDecoration(
-          image: DecorationImage(
-              image: AssetImage(AppImages.goldenChamberFrame),
-              fit: BoxFit.fill
-          )
-      ),
-      child: Container(
-        decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(12),
-            image: DecorationImage(
-                image: AssetImage(AppImages.goldenChamberFrame),
-                fit: BoxFit.fill
-            )
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            Image.asset(
-              image,
-              width: 50,
-            ),
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  title,
-                  style: GoogleFonts.rajdhani(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 8,
+        children: [
+          Image.asset(image, width: 50, height: 50, fit: BoxFit.contain),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.rajdhani(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
                 ),
-                Text(
-                  value,
-                  style: GoogleFonts.rajdhani(
-                    color: AppTheme.borderGold,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+              ),
+              Text(
+                value,
+                style: GoogleFonts.rajdhani(
+                  color: AppTheme.borderGold,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
                 ),
-                Image.asset(
-                  AppImages.highlightValue,
-                  width: 100,
-                  height: 12,
-                  fit: BoxFit.fitHeight,
-                )
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
 
+
+
+// Uniform profile grid cell.
+Widget _profileCell(Widget child) {
+  return Expanded(
+    child: SizedBox(
+      height: 40,
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: child,
+        ),
+      ),
+    ),
+  );
+}

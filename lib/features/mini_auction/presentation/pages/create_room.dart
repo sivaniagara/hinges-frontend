@@ -102,7 +102,7 @@ class CreateRoom extends StatelessWidget {
                       const SizedBox(height: 10),
 
                       Text(
-                        state.message ?? "Something went wrong",
+                        state.message,
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: Colors.white70),
                       ),
@@ -345,7 +345,7 @@ class CreateRoom extends StatelessWidget {
                               });
                             }
                           }catch(e){
-                            print(e);
+                            debugPrint(e.toString());
                           }
 
                         },

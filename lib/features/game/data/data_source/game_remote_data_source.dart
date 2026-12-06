@@ -1,3 +1,6 @@
+
+import 'dart:developer' as developer;
+
 import '../../../../core/network/http_service.dart';
 import '../../utils/game_urls.dart';
 import '../models/game_data_model.dart';
@@ -15,30 +18,42 @@ class GameRemoteDataSourceImpl implements GameRemoteDataSource {
   GameRemoteDataSourceImpl({required this.httpService});
 
   @override
-  Future<GameDataModel> getGameData(Map<String, dynamic> jsonData) async {
-    try{
-      print("going to get gameData.....");
-      print("jsonData => $jsonData");
-      final response = await httpService.post(
-          GameUrls.joinMatch,
-          body: {
-            "user_id" : jsonData['userId'],
-            "user_name" : jsonData['userName'],
-            "auction_category_id": jsonData['auctionCategoryId'],
-            "match_type": jsonData['matchType'],
-            "room_code": jsonData['roomCode'],
-            "host_id": jsonData['hostId'],
-          }
+  Future<GameDataModel> getGameData(
+      Map<String, dynamic> jsonData,
+      ) async {
+    try {
+      developer.log(
+        'Requesting game data',
+        name: 'GameRemoteDataSource',
       );
 
-      print("getGameData response => $response");
+      final response = await httpService.post(
+        GameUrls.joinMatch,
+        body: {
+          "user_id": jsonData['userId'],
+          "user_name": jsonData['userName'],
+          "auction_category_id": jsonData['auctionCategoryId'],
+          "match_type": jsonData['matchType'],
+          "room_code": jsonData['roomCode'],
+          "host_id": jsonData['hostId'],
+        },
+      );
+
+      developer.log(
+        'Game data response received',
+        name: 'GameRemoteDataSource',
+      );
+
       return GameDataModel.fromJson(response['data']);
-    }catch(e, stackTrace){
-      print('getGameData error => $e');
-      print('getGameData stackTrace => $stackTrace');
+    } catch (e, stackTrace) {
+      developer.log(
+        'getGameData failed: ${e.runtimeType}',
+        name: 'GameRemoteDataSource',
+        stackTrace: stackTrace,
+      );
+
       rethrow;
     }
-
   }
 
   @override

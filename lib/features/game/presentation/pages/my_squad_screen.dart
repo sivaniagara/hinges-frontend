@@ -1,23 +1,18 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hinges_frontend/core/utils/app_ids.dart';
 import 'package:hinges_frontend/core/utils/app_images.dart';
-import 'package:hinges_frontend/core/utils/constant.dart';
 import 'package:hinges_frontend/features/game/presentation/bloc/game_bloc.dart';
 import 'package:hinges_frontend/features/home/presentation/bloc/home_bloc.dart';
 
-import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/app_sounds.dart';
-import '../../../../core/utils/audio_manager.dart';
-import '../../../../core/utils/so_loud.dart';
 import '../../../home/domain/entities/category_and_items_entity.dart';
-import '../../../home/domain/entities/player_entity.dart';
 import '../../../login/presentation/widgets/mandala_background.dart';
 import '../../../mini_auction/presentation/enums/mini_auction_franchise_enum.dart';
 import '../../domain/entities/auction_player_status_entity.dart';
-import '../../domain/entities/user_status_entity.dart';
 
 class MySquadScreen extends StatelessWidget {
   final String userId;
@@ -33,12 +28,12 @@ class MySquadScreen extends StatelessWidget {
           child: BlocBuilder<GameBloc, GameState>(
             builder: (context, state) {
               if (state is! GameLoaded) return const SizedBox.shrink();
-      
+
               final userState = context.read<HomeBloc>().state as HomeLoaded;
               final mySquad = context.read<GameBloc>().getMySquad(userId);
               final userStatus = state.gameData.usersStatusList.firstWhere((e) => e.userId == userId);
               final franchise = context.read<GameBloc>().getFranchise(state.gameData.usersStatusList, state.gameData.teamList, userId);
-      
+
               return Column(
                 children: [
                   // --- Header Row ---
@@ -133,7 +128,7 @@ class MySquadScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-      
+
                   // --- Table Section ---
                   Expanded(
                     child: Container(
@@ -158,40 +153,32 @@ class MySquadScreen extends StatelessWidget {
                                   final key = index + 1;
                                   final player = mySquad[key];
                                   final role = context.read<GameBloc>().getRole(key);
-      
-                                  // Slot labeling to match image: BAT 1, BAT 2, BAT 3, WK 1, WK 2, ALR 1-4, BOWL 1-3
-                                  int subIndex = 0;
-                                  if (key <= 3) {
-                                    subIndex = key;
-                                  } else if (key <= 5) subIndex = key - 3;
-                                  else if (key <= 9) subIndex = key - 5;
-                                  else subIndex = key - 9;
-      
+
                                   final slotLabel = role;
-      
+
                                   if (player != null) {
                                     return _buildTableRow(
-                                      slot: slotLabel,
-                                      name: player.playerName.toUpperCase(),
-                                      description: getRoleStyle(key, player, userState.userData.categoryAndItsItem,),
-                                      category: getPlayerCategory(player, userState.userData.categoryAndItsItem),
-                                      basePrice: context.read<GameBloc>().formatPriceShort(player.basePrice),
-                                      rating: '${player.baseRating}',
-                                      soldPrice: context.read<GameBloc>().formatPriceShort(player.currentPrice),
-                                      isOdd: index.isOdd,
-                                      playerStatus: player.playerAuctionStatus
+                                        slot: slotLabel,
+                                        name: player.playerName.toUpperCase(),
+                                        description: getRoleStyle(key, player, userState.userData.categoryAndItsItem,),
+                                        category: getPlayerCategory(player, userState.userData.categoryAndItsItem),
+                                        basePrice: context.read<GameBloc>().formatPriceShort(player.basePrice),
+                                        rating: '${player.baseRating}',
+                                        soldPrice: context.read<GameBloc>().formatPriceShort(player.currentPrice),
+                                        isOdd: index.isOdd,
+                                        playerStatus: player.playerAuctionStatus
                                     );
                                   } else {
                                     return _buildTableRow(
-                                      slot: slotLabel,
-                                      name: '-',
-                                      description: '-',
-                                      category: '-',
-                                      basePrice: '-',
-                                      rating: '-',
-                                      soldPrice: '-',
-                                      isOdd: index.isOdd,
-                                      playerStatus: PlayerAuctionStatusEnum.unSold
+                                        slot: slotLabel,
+                                        name: '-',
+                                        description: '-',
+                                        category: '-',
+                                        basePrice: '-',
+                                        rating: '-',
+                                        soldPrice: '-',
+                                        isOdd: index.isOdd,
+                                        playerStatus: PlayerAuctionStatusEnum.unSold
                                     );
                                   }
                                 },
@@ -203,7 +190,7 @@ class MySquadScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-      
+
                   // --- Bottom Sections: SLOT WISE, CATEGORY WISE, BOWLING WISE ---
                   Row(
                     children: [
@@ -511,7 +498,7 @@ class MySquadScreen extends StatelessWidget {
         }
       }
     }
-    print("total : $total");
+    developer.log("total : $total");
     return List.generate(totalCount, (index) => index < total);
   }
 

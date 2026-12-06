@@ -44,7 +44,7 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
         if (user.providerData.any((p) => p.providerId == 'google.com')) {
           emit(GoogleAuthenticated(user: user));
         } else if (user.providerData.any(
-          (p) => p.providerId == 'facebook.com',
+              (p) => p.providerId == 'facebook.com',
         )) {
           emit(FacebookAuthenticated(user: user));
         } else if (user.isAnonymous) {
@@ -138,14 +138,18 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
 
         if (result.isLeft()) {
           final failure = result.swap().getOrElse(
-            () => throw Exception('No failure'),
+                () => throw Exception('No failure'),
           );
+          if (failure.message == 'GOOGLE_SIGN_IN_CANCELLED') {
+            emit(EmailSignInState());
+            return;
+          }
           emit(EmailAuthError(failure.message));
           return;
         }
 
         final userCredential = result.getOrElse(
-          () => throw Exception('No credential'),
+              () => throw Exception('No credential'),
         );
         final user = userCredential.user;
 
@@ -169,7 +173,7 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
 
         if (updateResult.isLeft()) {
           final failure = updateResult.swap().getOrElse(
-            () => throw Exception('No failure'),
+                () => throw Exception('No failure'),
           );
           emit(EmailAuthError(failure.message));
           return;
@@ -238,10 +242,10 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
         final user = _auth.currentUser;
         if (user != null) {
           final isGoogle = user.providerData.any(
-            (info) => info.providerId == 'google.com',
+                (info) => info.providerId == 'google.com',
           );
           final isFacebook = user.providerData.any(
-            (info) => info.providerId == 'facebook.com',
+                (info) => info.providerId == 'facebook.com',
           );
 
           if (isGoogle) {
@@ -270,8 +274,8 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
       emit(AuthLoading(loading: 'guest-signIn'));
       final result = await guestSignInUseCase(NoParams());
       await result.fold(
-        (failure) async => emit(EmailAuthError(failure.message)),
-        (userCredential) async {
+            (failure) async => emit(EmailAuthError(failure.message)),
+            (userCredential) async {
           final user = userCredential.user;
           if (user != null) {
             final updateResult = await registerGuestUserUseCase(
@@ -282,8 +286,8 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
             );
 
             await updateResult.fold(
-              (failure) async => emit(EmailAuthError(failure.message)),
-              (_) async => emit(GuestAuthenticated(user: user)),
+                  (failure) async => emit(EmailAuthError(failure.message)),
+                  (_) async => emit(GuestAuthenticated(user: user)),
             );
           }
         },
@@ -294,8 +298,8 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
       emit(AuthLoading(loading: 'forgotPassword'));
       final result = await forgotPasswordUseCase(event.email);
       result.fold(
-        (failure) => emit(EmailAuthError(failure.message)),
-        (_) => emit(ForgotPasswordSuccess()),
+            (failure) => emit(EmailAuthError(failure.message)),
+            (_) => emit(ForgotPasswordSuccess()),
       );
     });
 
@@ -317,7 +321,7 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
         final result = await signUpUseCase(signUpParams);
 
         await result.fold(
-          (failure) async {
+              (failure) async {
             emit(
               currentState.copyWith(
                 status: SignUpStatus.error,
@@ -327,7 +331,7 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
               ),
             );
           },
-          (userCredential) async {
+              (userCredential) async {
             final user = userCredential.user;
             if (user != null) {
               try {
@@ -335,7 +339,7 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
                   currentState.copyWith(
                     status: SignUpStatus.success,
                     message:
-                        "Account Created Successfully! Verification email sent.",
+                    "Account Created Successfully! Verification email sent.",
                   ),
                 );
               } on FirebaseAuthException catch (e) {
@@ -344,7 +348,7 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
                     currentState.copyWith(
                       status: SignUpStatus.error,
                       message:
-                          "Too many verification requests. Please wait a few minutes before trying again.",
+                      "Too many verification requests. Please wait a few minutes before trying again.",
                     ),
                   );
                 } else {

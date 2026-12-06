@@ -63,11 +63,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
     ]);
-    // _emailController.text = 'sivamuthuraj1999@gmail.com';
-    // _passwordController.text = 'Siva@123';
-    // _confirmPasswordController.text = 'Siva@123';
-    // _phoneNumberController.text = '8220676342';
-    // _userNameController.text = 'siva prakash';
   }
 
   @override
@@ -76,8 +71,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-        print("Did pop: $didPop");
-        print("Result: $result");
+        debugPrint("Did pop: $didPop");
+        debugPrint("Navigation result type: ${result.runtimeType}");
         if(didPop == true) return;
         if(result == true){
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -252,12 +247,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                   BlocBuilder<UserAuthBloc, UserAuthState>(
                                     builder: (context, state) {
                                       if (state is! SignUpState) return const SizedBox.shrink();
-                                        return Checkbox(
-                                          value: state.agreeTermsAndCondition,
-                                          onChanged: (_) {
-                                            context.read<UserAuthBloc>().add(UpdateAgreeTermsAndCondition());
-                                          },
-                                        );
+                                      return Checkbox(
+                                        value: state.agreeTermsAndCondition,
+                                        onChanged: (_) {
+                                          context.read<UserAuthBloc>().add(UpdateAgreeTermsAndCondition());
+                                        },
+                                      );
                                     },
                                   ),
                                   Expanded(
@@ -271,7 +266,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                             style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primaryContainer),
                                             recognizer: TapGestureRecognizer()
                                               ..onTap = () {
-      
+
                                               },
                                           ),
                                           const TextSpan(text: " and "),
@@ -280,56 +275,56 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                             style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Theme.of(context).colorScheme.primaryContainer),
                                             recognizer: TapGestureRecognizer()
                                               ..onTap = () {
-      
+
                                               },
                                           ),
                                         ],
                                       ),
                                     ),
                                   ),
-      
+
                                 ],
                               ),
                             ),
                             SizedBox(height: screenHeight * 0.1,),
                             //TODO: sign up button
                             BlocListener<UserAuthBloc, UserAuthState>(
-                                listener: (context, state){
-                                  if((state as SignUpState).status == SignUpStatus.loading){
-                                    showLoadingDialog(context);
-                                  }else if(state.status == SignUpStatus.success){
-                                    context.pop();
-                                    showMessageDialog(
-                                        context: context,
-                                        icon: Icon(Icons.verified, color: Colors.green),
-                                        title: 'Success',
-                                        message: state.message,
-                                        actionButtons: [
-                                          TextButton(
-                                              onPressed: (){
-                                                context.pop();
-                                              },
-                                              child: Text('Cancel')
-                                          ),
-                                          ElevatedButton(
-                                              onPressed: (){
-                                                context.pop();
-                                                context.go('/login');
-                                                WidgetsBinding.instance.addPostFrameCallback((_) {
-                                                  context.read<UserAuthBloc>().add(EmailSignInPage());
-                                                });
-                                              },
-                                              child: Text('Go to Sign In')
-                                          ),
-                                        ]
-                                    );
-                                  }else if(state.status == SignUpStatus.error){
-                                    context.pop();
-                                    showMessageDialog(
-                                        context: context,
-                                        icon: Icon(Icons.error_outline, color: Colors.red),
-                                        title: 'Error on Sign Up',
-                                        message: state.message,
+                              listener: (context, state){
+                                if((state as SignUpState).status == SignUpStatus.loading){
+                                  showLoadingDialog(context);
+                                }else if(state.status == SignUpStatus.success){
+                                  context.pop();
+                                  showMessageDialog(
+                                      context: context,
+                                      icon: Icon(Icons.verified, color: Colors.green),
+                                      title: 'Success',
+                                      message: state.message,
+                                      actionButtons: [
+                                        TextButton(
+                                            onPressed: (){
+                                              context.pop();
+                                            },
+                                            child: Text('Cancel')
+                                        ),
+                                        ElevatedButton(
+                                            onPressed: (){
+                                              context.pop();
+                                              context.go('/login');
+                                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                                context.read<UserAuthBloc>().add(EmailSignInPage());
+                                              });
+                                            },
+                                            child: Text('Go to Sign In')
+                                        ),
+                                      ]
+                                  );
+                                }else if(state.status == SignUpStatus.error){
+                                  context.pop();
+                                  showMessageDialog(
+                                      context: context,
+                                      icon: Icon(Icons.error_outline, color: Colors.red),
+                                      title: 'Error on Sign Up',
+                                      message: state.message,
                                       actionButtons: [
                                         ElevatedButton(
                                             onPressed: (){
@@ -338,14 +333,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                             child: Text('Ok')
                                         ),
                                       ]
-                                    );
-                                  }
-                                },
+                                  );
+                                }
+                              },
                               listenWhen: (previous, current){
-                                  if(current is SignUpState){
-                                    return true;
-                                  }
-                                  return false;
+                                if(current is SignUpState){
+                                  return true;
+                                }
+                                return false;
                               },
                               child: LongButton(
                                   title: 'Sign Up',
@@ -375,7 +370,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           ],
                         ),
                       )
-      
+
                     ],
                   ),
                 ),

@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,7 +8,6 @@ import '../../../../core/presentation/widgets/gradient_text.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_images.dart';
 import '../../../login/presentation/widgets/mandala_background.dart';
-import '../../../login/presentation/widgets/shared_decorations.dart';
 import '../../bloc/ad_bloc.dart';
 import '../../bloc/ad_event.dart';
 

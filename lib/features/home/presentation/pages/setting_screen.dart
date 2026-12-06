@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:hinges_frontend/features/login/presentation/widgets/mandala_background.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
@@ -57,127 +56,154 @@ class _SettingScreenState extends State<SettingScreen> {
     final size = MediaQuery.of(context).size;
     return AdaptiveStatusBar(
       color: Theme.of(context).colorScheme.surface,
-      child: MandalaBackground(
-        animateContent: false,
-        backGroundColor: AppTheme.deepNavy,
+      child: Container(
+        color: AppTheme.deepNavy,
         child: Scaffold(
           backgroundColor: Colors.transparent,
-          body: Column(
+          body: Stack(
             children: [
-              const SizedBox(height: 20),
-              // Header section
-              SizedBox(
-                width: double.infinity,
-                height: 80,
-                child: Stack(
-                  children: [
-                    Positioned(
-                      left: 20,
-                      top: 0,
-                      child: Image.asset(AppImages.settingsMenuIcon, width: 60),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Center(
+                    child: Opacity(
+                      opacity: 0.04,
+                      child: Image.asset(
+                        AppImages.indianBiddingLeague,
+                        height: size.height * 0.85,
+                        width: size.width * 0.65,
+                        fit: BoxFit.contain,
+                      ),
                     ),
-                    Center(
-                      child: Row(
-                        spacing: 10,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.asset(
-                            AppImages.goldenStarLine,
-                            width: 50,
+                  ),
+                ),
+              ),
+              Column(
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    height: 60,
+                    child: Stack(
+                      children: [
+                        Center(
+                          child: Row(
+                            spacing: 10,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Image.asset(AppImages.goldenStarLine, width: 50),
+                              Container(
+                                width: 200,
+                                height: 36,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xff082F5D),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: AppTheme.borderGold,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: const GoldenTitle(
+                                  title: 'SETTINGS',
+                                  fontSize: 20,
+                                ),
+                              ),
+                              Transform(
+                                alignment: Alignment.center,
+                                transform: Matrix4.rotationY(math.pi),
+                                child: Image.asset(
+                                  AppImages.goldenStarLine,
+                                  width: 50,
+                                ),
+                              ),
+                            ],
                           ),
-                          const GoldenTitle(
-                            title: 'SETTINGS',
-                            fontSize: 32,
-                          ),
-                          Transform(
-                            alignment: Alignment.center,
-                            transform: Matrix4.rotationY(math.pi),
+                        ),
+                        Positioned(
+                          right: 5,
+                          top: 5,
+                          child: GestureDetector(
+                            onTap: () => context.pop(),
                             child: Image.asset(
-                              AppImages.goldenStarLine,
+                              AppImages.homeMenuIcon,
                               width: 50,
                             ),
                           ),
-                        ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: SizedBox(
+                                width: size.width * 0.80,
+                                child: Column(
+                                  spacing: 15,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // Game Sound
+                                    _buildToggleRow(
+                                      leadingIcon: Icons.volume_down,
+                                      icon: AppImages.soundIcon,
+                                      title: 'GAME SOUND',
+                                      isActive: isSoundOn,
+                                      onLabel: 'ON',
+                                      offLabel: 'MUTE',
+                                      onIcon: Icons.volume_up,
+                                      offIcon: Icons.volume_off,
+                                      onToggle: (val) {
+                                        setState(() => isSoundOn = val);
+                                        _saveSoundSetting(val);
+                                      },
+                                    ),
+                                    // Vibrate
+                                    _buildToggleRow(
+                                      leadingIcon: Icons.vibration_sharp,
+                                      icon: AppImages.vibrateIcon,
+                                      title: 'VIBRATE',
+                                      isActive: isVibrateOn,
+                                      onLabel: 'ON',
+                                      offLabel: 'OFF',
+                                      onIcon: Icons.vibration,
+                                      offIcon: Icons.phone_android,
+                                      onToggle: (val) {
+                                        setState(() => isVibrateOn = val);
+                                        _saveVibrateSetting(val);
+                                      },
+                                    ),
+                                    _buildNavigationTile(
+                                      image: AppImages.termsAndCondition,
+                                      title: 'TERMS AND CONDITIONS',
+                                      onTap: () {
+                                        playTap();
+                                        // TODO: Add Navigation
+                                      },
+                                    ),
+                                    _buildNavigationTile(
+                                      image: AppImages.privacyPolicy,
+                                      title: 'PRIVACY POLICY',
+                                      onTap: () {
+                                        playTap();
+                                        // TODO: Add Navigation
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    Positioned(
-                      right: 20,
-                      top: 0,
-                      child: GestureDetector(
-                        onTap: () async{
-                          context.pop();
-                        },
-                        child: Image.asset(AppImages.backMenuIcon, width: 60),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              // Main Settings Box
-              Container(
-                padding: EdgeInsets.all(12),
-                width: size.width * 0.80,
-                decoration: BoxDecoration(
-                  color: Colors.black,
-                  borderRadius: BorderRadius.circular(30),
-                  image: DecorationImage(
-                    image: AssetImage(AppImages.goldenOutline),
-                    fit: BoxFit.fill
-                  )
-                ),
-                child: Column(
-                  spacing: 15,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Game Sound
-                    _buildToggleRow(
-                      leadingIcon: Icons.volume_down,
-                      icon: AppImages.soundIcon,
-                      title: 'GAME SOUND',
-                      isActive: isSoundOn,
-                      onLabel: 'ON',
-                      offLabel: 'MUTE',
-                      onIcon: Icons.volume_up,
-                      offIcon: Icons.volume_off,
-                      onToggle: (val) {
-                        setState(() => isSoundOn = val);
-                        _saveSoundSetting(val);
-                      },
-                    ),
-                    // Vibrate
-                    _buildToggleRow(
-                      leadingIcon: Icons.vibration_sharp,
-                      icon: AppImages.vibrateIcon,
-                      title: 'VIBRATE',
-                      isActive: isVibrateOn,
-                      onLabel: 'ON',
-                      offLabel: 'OFF',
-                      onIcon: Icons.vibration,
-                      offIcon: Icons.phone_android,
-                      onToggle: (val) {
-                        setState(() => isVibrateOn = val);
-                        _saveVibrateSetting(val);
-                      },
-                    ),
-                    _buildNavigationTile(
-                      image: AppImages.termsAndCondition,
-                      title: 'TERMS AND CONDITIONS',
-                      onTap: () {
-                        playTap();
-                        // TODO: Add Navigation
-                      },
-                    ),
-                    _buildNavigationTile(
-                      image: AppImages.privacyPolicy,
-                      title: 'PRIVACY POLICY',
-                      onTap: () {
-                        playTap();
-                        // TODO: Add Navigation
-                      },
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -198,7 +224,7 @@ class _SettingScreenState extends State<SettingScreen> {
     required ValueChanged<bool> onToggle,
   }) {
     return SizedBox(
-      width: 500,
+      width: 320,
       child: Row(
         children: [
           Container(
@@ -207,15 +233,11 @@ class _SettingScreenState extends State<SettingScreen> {
               shape: BoxShape.circle,
               border: Border.all(color: AppTheme.borderGold, width: 2),
             ),
-            child: leadingIcon == null ? Image.asset(icon, width: 25, height: 25) : Icon(leadingIcon, color: AppTheme.borderGold, size: 25),
+            child: leadingIcon == null
+                ? Image.asset(icon, width: 25, height: 25)
+                : Icon(leadingIcon, color: AppTheme.borderGold, size: 25),
           ),
-          Transform.rotate(
-            angle: 90 * 3.1415926535 / 180, // 90 degrees in radians
-            child: Image.asset(
-              AppImages.highlightValue,
-              width: 50,
-            ),
-          ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               title,
@@ -228,10 +250,10 @@ class _SettingScreenState extends State<SettingScreen> {
           ),
           Container(
             height: 30,
-            width: 220,
+            width: 150,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(width: 1, color: AppTheme.borderGold)
+              border: Border.all(width: 1, color: AppTheme.borderGold),
             ),
             child: Row(
               children: [
@@ -244,7 +266,9 @@ class _SettingScreenState extends State<SettingScreen> {
                     child: Container(
                       height: 30,
                       decoration: BoxDecoration(
-                        borderRadius: const BorderRadius.horizontal(left: Radius.circular(8)),
+                        borderRadius: const BorderRadius.horizontal(
+                          left: Radius.circular(8),
+                        ),
                         gradient: isActive
                             ? LinearGradient(
                           colors: [
@@ -260,7 +284,11 @@ class _SettingScreenState extends State<SettingScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(onIcon, color: isActive ? Colors.black : Colors.white38, size: 20),
+                          Icon(
+                            onIcon,
+                            color: isActive ? Colors.black : Colors.white38,
+                            size: 20,
+                          ),
                           const SizedBox(width: 5),
                           Text(
                             onLabel,
@@ -284,23 +312,29 @@ class _SettingScreenState extends State<SettingScreen> {
                     child: Container(
                       height: 30,
                       decoration: BoxDecoration(
-                        borderRadius: const BorderRadius.horizontal(right: Radius.circular(8)),
+                        borderRadius: const BorderRadius.horizontal(
+                          right: Radius.circular(8),
+                        ),
                         gradient: !isActive
                             ? LinearGradient(
-                                colors: [
-                                  Colors.amberAccent.shade100,
-                                  Colors.amber.shade50,
-                                  Colors.amberAccent.shade100,
-                                ],
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                              )
+                          colors: [
+                            Colors.amberAccent.shade100,
+                            Colors.amber.shade50,
+                            Colors.amberAccent.shade100,
+                          ],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        )
                             : null,
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(offIcon, color: !isActive ? Colors.black : Colors.white38, size: 20),
+                          Icon(
+                            offIcon,
+                            color: !isActive ? Colors.black : Colors.white38,
+                            size: 20,
+                          ),
                           const SizedBox(width: 5),
                           Text(
                             offLabel,
@@ -332,14 +366,13 @@ class _SettingScreenState extends State<SettingScreen> {
       onTap: onTap,
       child: Container(
         height: 38,
-        width: 440,
+        width: 320,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-            color: Colors.black,
-            image: DecorationImage(
-                image: AssetImage(AppImages.goldenChamberFrame),
-                fit: BoxFit.fill
-            )        ),
+          color: const Color(0xff082F5D),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppTheme.borderGold, width: 1),
+        ),
         child: Row(
           children: [
             Image.asset(image, width: 25, height: 25),
@@ -354,15 +387,16 @@ class _SettingScreenState extends State<SettingScreen> {
                 ),
               ),
             ),
-            const Text(
-              '|',
-              style: TextStyle(color: AppTheme.borderGold, fontSize: 25, fontWeight: FontWeight.w200),
+            const SizedBox(width: 8),
+            const Icon(
+              Icons.arrow_forward_ios,
+              color: AppTheme.borderGold,
+              size: 20,
             ),
-            const SizedBox(width: 10),
-            const Icon(Icons.arrow_forward_ios, color: AppTheme.borderGold, size: 20),
           ],
         ),
       ),
     );
   }
 }
+

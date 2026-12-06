@@ -1,12 +1,11 @@
-
 /// Failures are returned to the domain layer instead of throwing exceptions.
 /// They are higher-level, safe to expose to UI or usecases.
-abstract class Failure{
+abstract class Failure {
   final String message;
   final String? code;
+
   const Failure(this.message, {this.code});
 
-  @override
   List<Object?> get props => [message];
 }
 

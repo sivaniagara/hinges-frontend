@@ -1,3 +1,6 @@
+
+import 'dart:developer' as developer;
+
 import 'package:hinges_frontend/features/home/utils/home_urls.dart';
 
 import '../../../../core/network/http_service.dart';
@@ -15,7 +18,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
 
   @override
   Future<UserDataModel> getUserData(String firebaseId) async {
-    try{
+    try {
       final response = await httpService.post(
         HomeUrls.fetchHome,
         body: {
@@ -24,14 +27,24 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       );
 
       if (response['status'] == 200) {
-        print("getUserData response => $response");
+        developer.log(
+          'User data retrieved successfully',
+          name: 'HomeRemoteDataSource',
+        );
+
         return UserDataModel.fromJson(response['data']);
       } else {
-        throw Exception(response['message'] ?? 'Failed to fetch user data');
+        throw Exception(
+          response['message'] ?? 'Failed to fetch user data',
+        );
       }
-    }catch(e, stackTrace){
-      print("error : $e");
-      print("stackTrace : $stackTrace");
+    } catch (e, stackTrace) {
+      developer.log(
+        'getUserData failed: ${e.runtimeType}',
+        name: 'HomeRemoteDataSource',
+        stackTrace: stackTrace,
+      );
+
       rethrow;
     }
   }
@@ -48,10 +61,16 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       );
 
       if (response['status'] != 200) {
-        throw Exception(response['message'] ?? 'Failed to update user coins');
+        throw Exception(
+          response['message'] ?? 'Failed to update user coins',
+        );
       }
     } catch (e) {
-      print("error increasing coins : $e");
+      developer.log(
+        'Error increasing coins: ${e.runtimeType}',
+        name: 'HomeRemoteDataSource',
+      );
+
       rethrow;
     }
   }

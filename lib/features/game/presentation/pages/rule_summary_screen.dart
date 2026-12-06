@@ -5,8 +5,6 @@ import 'package:hinges_frontend/core/utils/app_images.dart';
 import 'package:hinges_frontend/features/login/presentation/widgets/mandala_background.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/utils/audio_manager.dart';
-import '../../../../core/utils/so_loud.dart';
 
 class RuleSummaryScreen extends StatelessWidget {
   const RuleSummaryScreen({super.key});

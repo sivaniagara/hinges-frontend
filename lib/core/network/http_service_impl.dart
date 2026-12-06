@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:developer' as developer;
 
 import 'package:http/http.dart' as http;
 
@@ -54,8 +55,12 @@ class HttpServiceImpl implements HttpService {
         Object? body,
       }) async {
     try {
-      print("url => ${'$ipAddress$url'}");
-      print("body => $body");
+    //  print("url => ${'$ipAddress$url'}");
+    //  print("body => $body");
+      developer.log(
+        'POST request initiated',
+        name: 'HttpService',
+      );
       final response = await client
           .post(
         Uri.parse('$ipAddress$url'),
@@ -121,7 +126,11 @@ class HttpServiceImpl implements HttpService {
 
   Map<String, dynamic> _handleResponse(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) {
-      print("response => ${response.body}");
+    //  print("response => ${response.body}");
+      developer.log(
+        'Response status: ${response.statusCode}',
+        name: 'HttpService',
+      );
 
       if (response.body.isEmpty) return {};
       return jsonDecode(response.body) as Map<String, dynamic>;

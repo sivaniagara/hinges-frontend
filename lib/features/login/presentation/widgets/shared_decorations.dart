@@ -1,3 +1,4 @@
+
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -34,37 +35,6 @@ class GoldenTitle extends StatelessWidget {
         ],
       ),
     );
-    return ShaderMask(
-      shaderCallback: (bounds) => const LinearGradient(
-        colors: [
-          Color(0xffFFF8A0),
-          Color(0xffF3D654),
-          Color(0xffFFF8A0),
-          // AppTheme.borderGold,
-          // AppTheme.borderGold,
-          // AppTheme.borderGold,
-          // AppTheme.primaryGold,
-        ],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ).createShader(bounds),
-      child: Text(
-        title,
-        textAlign: TextAlign.center,
-        style: GoogleFonts.rajdhani(
-          fontSize: fontSize,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 2,
-          shadows: [
-            Shadow(
-              offset: const Offset(0, 6),
-              blurRadius: 8,
-              color: Colors.black.withValues(alpha: 0.6),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
@@ -99,33 +69,6 @@ class GoldenSubtitle extends StatelessWidget {
         ],
       ),
     );
-    return ShaderMask(
-      shaderCallback: (bounds) => const LinearGradient(
-        colors: [
-          Color(0xFFFDFFAF),
-          Color(0xFFFDFFAF),
-          AppTheme.borderGold,
-        ],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ).createShader(bounds),
-      child: Text(
-        title,
-        textAlign: TextAlign.center,
-        style: GoogleFonts.rajdhani(
-          fontSize: fontSize,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 2,
-          shadows: [
-            Shadow(
-              offset: const Offset(0, 6),
-              blurRadius: 8,
-              color: Colors.black.withValues(alpha: 0.6),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
@@ -158,40 +101,15 @@ class SmallGoldenSubtitle extends StatelessWidget {
         ],
       ),
     );
-    return ShaderMask(
-      shaderCallback: (bounds) => const LinearGradient(
-        colors: [
-          Color(0xFFFDFFAF),
-          Color(0xFFFDFFAF),
-          AppTheme.borderGold,
-        ],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ).createShader(bounds),
-      child: Text(
-        title,
-        textAlign: TextAlign.center,
-        style: GoogleFonts.rajdhani(
-          fontSize: fontSize,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 2,
-          shadows: [
-            Shadow(
-              offset: const Offset(0, 6),
-              blurRadius: 8,
-              color: Colors.black.withValues(alpha: 0.6),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
 class StarLine extends StatelessWidget {
   final double fontSize;
   final String content;
-  const StarLine({super.key,
+
+  const StarLine({
+    super.key,
     this.fontSize = 20,
     this.content = 'OWN YOUR DREAM TEAM',
   });
@@ -247,12 +165,14 @@ class MandalaDecoration extends StatelessWidget {
         alignment: alignment,
         child: Transform(
           alignment: Alignment.center,
-          transform: Matrix4.rotationX(rotateX)..rotateY(rotateY),
+          transform: Matrix4.rotationX(rotateX)
+            ..rotateY(rotateY),
           child: Opacity(
             opacity: opacity,
             child: Image.asset(
               AppImages.mandalaPattern,
-              width: MediaQuery.of(context).size.height * size,
+              width:
+              MediaQuery.of(context).size.height * size,
             ),
           ),
         ),
@@ -298,11 +218,13 @@ class GoldenCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: const Color(0xFFFFD700).withValues(alpha: 0.3),
+          color: const Color(0xFFFFD700)
+              .withValues(alpha: 0.3),
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFFFD700).withValues(alpha: 0.1),
+            color: const Color(0xFFFFD700)
+                .withValues(alpha: 0.1),
             blurRadius: 30,
             spreadRadius: 5,
           ),

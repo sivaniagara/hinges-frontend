@@ -30,13 +30,11 @@ import 'package:hinges_frontend/features/game/domain/entities/auction_player_sta
 import 'package:hinges_frontend/features/game/domain/entities/game_data_entity.dart';
 import 'package:hinges_frontend/features/game/domain/entities/user_status_entity.dart';
 import '../../../../core/di/dependency_injection.dart';
-import '../../../../core/utils/asset_media_player.dart';
 import '../../../../core/utils/so_loud.dart';
 import '../../../../core/vibtration/vibration_service.dart';
 import '../bloc/game_bloc.dart';
 import '../widgets/chat_buddle.dart';
 import '../widgets/exit_dialog.dart';
-import '../widgets/pie_count_down_timer.dart';
 
 enum MatchTypeEnum { normalMatch, roomMatch }
 

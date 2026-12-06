@@ -11,7 +11,7 @@ enum HapticType { light, medium, heavy, selection, vibrate }
 class VibrationService implements IVibrationService {
   @override
   Future<void> vibrate({int duration = 500}) async {
-    if (await Vibration.hasVibrator() ?? false) {
+    if (await Vibration.hasVibrator()) {
       Vibration.vibrate(duration: duration);
     }
   }

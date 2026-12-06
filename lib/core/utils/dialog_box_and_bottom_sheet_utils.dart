@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
+//import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-
-import 'dart:math' as Math;
-import 'package:flutter/material.dart';
+//import 'dart:math' as Math;
+import 'dart:math' as math;
 import 'package:hinges_frontend/core/utils/so_loud.dart';
 
-import '../di/dependency_injection.dart';
 import 'app_images.dart';
-import 'app_sounds.dart';
-import 'audio_manager.dart';
 
 void showLoadingDialog(BuildContext context, {String message = "Loading..."}) {
   showDialog(
@@ -105,7 +102,8 @@ class _GamingLoaderState extends State<_GamingLoader>
                     animation: _rotation,
                     builder: (_, _) {
                       return Transform.rotate(
-                        angle: _rotation.value * 2 * Math.pi,
+                     //   angle: _rotation.value * 2 * Math.pi,
+                        angle: _rotation.value * 2 * math.pi,
                         child: Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
@@ -258,7 +256,7 @@ class _GamingMessageDialogState extends State<_GamingMessageDialog>
 
     return Center(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 28),
+        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           color: Colors.black.withValues(alpha: 0.65),
@@ -289,7 +287,7 @@ class _GamingMessageDialogState extends State<_GamingMessageDialog>
                 return Transform.scale(
                   scale: scale,
                   child: Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       boxShadow: [
@@ -311,7 +309,7 @@ class _GamingMessageDialogState extends State<_GamingMessageDialog>
               },
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
 
             /// TITLE
             Text(
@@ -325,8 +323,7 @@ class _GamingMessageDialogState extends State<_GamingMessageDialog>
               ),
             ),
 
-            const SizedBox(height: 12),
-
+            const SizedBox(height: 8),
             /// MESSAGE
             Text(
               widget.message,
@@ -337,7 +334,7 @@ class _GamingMessageDialogState extends State<_GamingMessageDialog>
               ),
             ),
 
-            const SizedBox(height: 25),
+            const SizedBox(height: 12),
 
             /// ACTION BUTTONS
             Row(
@@ -408,10 +405,19 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
   final TextEditingController nameController = TextEditingController();
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
 
+ // showModalBottomSheet(
+  //  context: context,
+ //   isScrollControlled: true,
+ //   backgroundColor: Colors.transparent,
+ //   builder: (context) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
+    constraints: const BoxConstraints(
+      maxWidth: 420,
+    ),
     builder: (context) {
       return Padding(
         padding: EdgeInsets.only(
@@ -430,7 +436,7 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
               ),
             ],
           ),
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
           child: SingleChildScrollView(
             child: Form(
               key: formKey,
@@ -448,7 +454,7 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
                     ),
                   ),
                   Text(
-                    'GUEST Login',
+                    'GUEST LOGIN',
                     style: GoogleFonts.rajdhani(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -457,16 +463,16 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    'Please Enter Your Name',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.oxanium(
-                      color: Colors.white70,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
+                //  Text(
+               //     'Please Enter Your Name',
+                //    textAlign: TextAlign.center,
+                //    style: GoogleFonts.oxanium(
+                //      color: Colors.white70,
+                 //     fontSize: 12,
+                 //     fontWeight: FontWeight.w500,
+                 //   ),
+                //  ),
+                  const SizedBox(height: 10),
 
                   /// THEMED INPUT FIELD — black fill, black icon
                   Container(
@@ -489,11 +495,12 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
                         fontSize: 14,
                       ),
                       decoration: InputDecoration(
+                      //  counterText: '',
                         isDense: true,
-                        hintText: 'ENTER YOUR NAME',
+                        hintText: 'Enter Your Name',
                         hintStyle: GoogleFonts.oxanium(color: Colors.white38, fontSize: 13),
-                        prefixIcon: const Icon(Icons.person_outline, color: Colors.black, size: 20),
-                        prefixIconColor: Colors.black,
+                        prefixIcon: const Icon(Icons.person_outline, color: Colors.amber, size: 20),
+                        prefixIconColor: Colors.amber,
                         filled: true,
                         fillColor: Colors.black,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -527,7 +534,7 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
                       },
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
 
                   /// CONTINUE BUTTON
                   SizedBox(
@@ -538,6 +545,7 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
                         if (formKey.currentState!.validate()) {
                           Navigator.pop(context);
                           onContinue(nameController.text);
+                     //     onContinue(nameController.text.trim().toUpperCase());
                         }
                       },
                       child: Container(

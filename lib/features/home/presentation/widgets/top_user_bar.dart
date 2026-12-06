@@ -1,6 +1,8 @@
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hinges_frontend/core/utils/so_loud.dart';
+
 import '../../../../core/utils/app_images.dart';
 import '../../domain/entities/user_data_entity.dart';
 import '../widgets/currency_bar.dart';
@@ -10,9 +12,6 @@ class TopUserBar extends StatelessWidget {
   final UserDataEntity? userData;
   final void Function()? onAddTap;
 
-  /// Optional key placed around the CurrencyBar so callers (e.g.
-  /// HomeScreen) can locate its exact on-screen position and target
-  /// it with the coin-burst / "coins flying in" animation.
   final GlobalKey? currencyBarKey;
 
   const TopUserBar({
@@ -27,7 +26,9 @@ class TopUserBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        SizedBox(width: 10,),
+        const SizedBox(width: 10),
+
+        // PROFILE CARD
         GestureDetector(
           onTap: () {
             if (userData != null) {
@@ -43,6 +44,7 @@ class TopUserBar extends StatelessWidget {
 
         const SizedBox(width: 20),
 
+        // CURRENCY BAR
         KeyedSubtree(
           key: currencyBarKey,
           child: CurrencyBar(
@@ -56,7 +58,8 @@ class TopUserBar extends StatelessWidget {
   }
 }
 
-/// ================= PROFILE CARD =================
+// ================= PROFILE CARD =================
+
 class _ProfileCard extends StatelessWidget {
   final bool loading;
   final String name;
@@ -69,21 +72,35 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 8,
+      ),
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.amber),
+        border: Border.all(
+          color: Colors.amber,
+        ),
         borderRadius: BorderRadius.circular(8),
         color: Colors.black,
       ),
       child: Row(
         children: [
-          Image.asset(AppImages.user, width: 25,),
-          // const Icon(Icons.person, color: Colors.amber),
+          // USER ICON
+          Image.asset(
+            AppImages.user,
+            width: 25,
+          ),
+
           const SizedBox(width: 6),
+          // USERNAME
           Text(
             loading ? "..." : name.toUpperCase(),
-            style: const TextStyle(color: Colors.white, fontSize: 12),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+            ),
           ),
+
         ],
       ),
     );

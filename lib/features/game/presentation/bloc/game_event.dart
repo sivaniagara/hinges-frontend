@@ -11,7 +11,7 @@ class FetchGameData extends GameEvent {
   final String auctionCategoryId;
   final String matchType;
   final String roomCode;
-  String? hostId;
+  final String? hostId;
 
   FetchGameData({
     required this.userId,
@@ -23,7 +23,14 @@ class FetchGameData extends GameEvent {
   });
 
   @override
-  List<Object?> get props => [userId, userName, auctionCategoryId, matchType, roomCode, hostId];
+  List<Object?> get props => [
+    userId,
+    userName,
+    auctionCategoryId,
+    matchType,
+    roomCode,
+    hostId,
+  ];
 }
 
 class SendGameMessage extends GameEvent {
@@ -66,7 +73,9 @@ class ReactEvent extends GameEvent {
 class MessageShowed extends GameEvent {}
 
 class GameCountdownTick extends GameEvent {}
+
 class AuctionPlayerTick extends GameEvent {}
+
 class BreakTick extends GameEvent {}
 
 class GameSocketDisconnected extends GameEvent {}
@@ -77,7 +86,10 @@ class ExitMatch extends GameEvent {
   final String userId;
   final String matchId;
 
-  ExitMatch({required this.userId, required this.matchId});
+  ExitMatch({
+    required this.userId,
+    required this.matchId,
+  });
 
   @override
   List<Object?> get props => [userId, matchId];

@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import 'package:hinges_frontend/core/presentation/widgets/icon_with_circular_border.dart';
 import 'package:hinges_frontend/core/utils/app_ids.dart';
 import 'package:hinges_frontend/features/home/presentation/bloc/home_bloc.dart';
 import 'package:hinges_frontend/features/home/presentation/widgets/top_user_bar.dart';
@@ -235,7 +234,7 @@ class _ArenaSelection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
+  //  final size = MediaQuery.of(context).size;
 
     return Column(
       spacing: 20,
@@ -497,7 +496,7 @@ class _MiniAuctionLiteCardState extends State<MiniAuctionLiteCard>
   }
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
+ //   final size = MediaQuery.sizeOf(context);
 
     return InkWell(
       onTap: _handleTap,

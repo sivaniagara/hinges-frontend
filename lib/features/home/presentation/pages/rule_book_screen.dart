@@ -1,3 +1,4 @@
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,7 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_images.dart';
-import '../../../../core/utils/so_loud.dart';
+//import '../../../../core/utils/so_loud.dart';
 import '../../../login/presentation/widgets/mandala_background.dart';
 import '../../../login/presentation/widgets/shared_decorations.dart';
 
@@ -17,40 +18,56 @@ class RuleBookScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-
     return AdaptiveStatusBar(
       color: Theme.of(context).colorScheme.surface,
       child: MandalaBackground(
         animateContent: false,
         backGroundColor: AppTheme.deepNavy,
+
+        // Background design opacity
+        mandalaOpacity: 0.15,
+        dotCircleOpacity: 0.15,
+
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Column(
             children: [
-              const SizedBox(height: 10),
+              // ================= HEADER =================
 
-              /// 🔹 HEADER
               SizedBox(
                 width: double.infinity,
-                height: 80,
+                height: 60,
                 child: Stack(
                   children: [
-                    Positioned(
-                      left: 20,
-                      top: 0,
-                      child: Image.asset(AppImages.ruleBookMenuIcon, width: 60),
-                    ),
                     Center(
                       child: Row(
                         spacing: 10,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Image.asset(AppImages.goldenStarLine, width: 50),
-                          const GoldenTitle(
-                            title: 'RULE BOOK',
-                            fontSize: 30,
+                          Image.asset(
+                            AppImages.goldenStarLine,
+                            width: 50,
                           ),
+
+                          // Standard heading container
+                          Container(
+                            width: 200,
+                            height: 36,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: const Color(0xff082F5D),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: AppTheme.borderGold,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: const GoldenTitle(
+                              title: 'RULE BOOK',
+                              fontSize: 20,
+                            ),
+                          ),
+
                           Transform(
                             alignment: Alignment.center,
                             transform: Matrix4.rotationY(math.pi),
@@ -63,17 +80,18 @@ class RuleBookScreen extends StatelessWidget {
                       ),
                     ),
 
-                    /// 🔹 HOME BUTTON
+                    // ================= HOME BUTTON =================
+
                     Positioned(
-                      right: 20,
-                      top: 0,
+                      right: 5,
+                      top: 5,
                       child: GestureDetector(
                         onTap: () {
                           context.pop();
                         },
                         child: Image.asset(
-                          AppImages.backMenuIcon,
-                          width: 60,
+                          AppImages.homeMenuIcon,
+                          width: 50,
                         ),
                       ),
                     ),
@@ -81,9 +99,10 @@ class RuleBookScreen extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 10),
 
-              /// 🔹 GRID CARDS
+              // ================= RULE BOOK TILES =================
+
               Expanded(
                 child: Center(
                   child: SizedBox(
@@ -94,33 +113,46 @@ class RuleBookScreen extends StatelessWidget {
                       crossAxisSpacing: 20,
                       childAspectRatio: 2.6,
                       children: [
+                        // MINI AUCTION LITE - BLUE
+
                         RuleCard(
-                          title1: "MINI AUCTION",
-                          title2: "LITE",
+                          title1: 'MINI AUCTION',
+                          title2: 'LITE',
                           isLocked: false,
-                          image: AppImages.blueCard,
+                          cardColor: const Color(0xff082F5D),
                           onTap: () {
-                            playTap();
-                            context.push('/ruleBook/miniAuctionLiteRuleBook');
+                         //   playTap();
+                            context.push(
+                              '/ruleBook/miniAuctionLiteRuleBook',
+                            );
                           },
                         ),
-                        RuleCard(
-                          title1: "MINI AUCTION",
-                          title2: "PRO",
+
+                        // MINI AUCTION PRO - GREEN
+
+                        const RuleCard(
+                          title1: 'MINI AUCTION',
+                          title2: 'PRO',
                           isLocked: true,
-                          image: AppImages.greenCard,
+                          cardColor: Color(0xff123D25),
                         ),
-                        RuleCard(
-                          title1: "MEGA AUCTION",
-                          title2: "LITE",
+
+                        // MEGA AUCTION LITE - VIOLET
+
+                        const RuleCard(
+                          title1: 'MEGA AUCTION',
+                          title2: 'LITE',
                           isLocked: true,
-                          image: AppImages.violetCard,
+                          cardColor: Color(0xff361B59),
                         ),
-                        RuleCard(
-                          title1: "MEGA AUCTION",
-                          title2: "PRO",
+
+                        // MEGA AUCTION PRO - RED
+
+                        const RuleCard(
+                          title1: 'MEGA AUCTION',
+                          title2: 'PRO',
                           isLocked: true,
-                          image: AppImages.redCard,
+                          cardColor: Color(0xff591B1B),
                         ),
                       ],
                     ),
@@ -135,12 +167,13 @@ class RuleBookScreen extends StatelessWidget {
   }
 }
 
-/// ================= RULE CARD =================
+// ================= RULE CARD =================
+
 class RuleCard extends StatefulWidget {
   final String title1;
   final String title2;
   final bool isLocked;
-  final String image;
+  final Color cardColor;
   final VoidCallback? onTap;
 
   const RuleCard({
@@ -148,7 +181,7 @@ class RuleCard extends StatefulWidget {
     required this.title1,
     required this.title2,
     required this.isLocked,
-    required this.image,
+    required this.cardColor,
     this.onTap,
   });
 
@@ -164,20 +197,42 @@ class _RuleCardState extends State<RuleCard>
   @override
   void initState() {
     super.initState();
+
     _shakeController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 450),
     );
-    // Damped oscillation: a few back-and-forth wiggles that settle down.
+
     _shakeAnimation = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0, end: -12), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: -12, end: 10), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: 10, end: -8), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: -8, end: 6), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: 6, end: -3), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: -3, end: 0), weight: 1),
+      TweenSequenceItem(
+        tween: Tween(begin: 0, end: -12),
+        weight: 1,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: -12, end: 10),
+        weight: 1,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 10, end: -8),
+        weight: 1,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: -8, end: 6),
+        weight: 1,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 6, end: -3),
+        weight: 1,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: -3, end: 0),
+        weight: 1,
+      ),
     ]).animate(
-      CurvedAnimation(parent: _shakeController, curve: Curves.easeOut),
+      CurvedAnimation(
+        parent: _shakeController,
+        curve: Curves.easeOut,
+      ),
     );
   }
 
@@ -189,11 +244,11 @@ class _RuleCardState extends State<RuleCard>
 
   void _handleTap() {
     if (widget.isLocked) {
-      // Give feedback that this card is locked instead of doing nothing.
       HapticFeedback.mediumImpact();
       _shakeController.forward(from: 0);
       return;
     }
+
     widget.onTap?.call();
   }
 
@@ -209,23 +264,28 @@ class _RuleCardState extends State<RuleCard>
             child: child,
           );
         },
+
+        // ================= CARD CONTAINER =================
+
         child: Container(
           decoration: BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage(widget.image),
-              fit: BoxFit.fill,
+            color: widget.cardColor,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: AppTheme.borderGold,
+              width: 1.5,
             ),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 12,
+          ),
           child: Row(
             children: [
-              /// 🔹 ICON
-              Container(
+              // ================= RULE BOOK ICON =================
+
+              SizedBox(
                 width: 70,
                 height: 70,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                ),
                 child: Image.asset(
                   AppImages.ruleBookMenuIcon,
                   fit: BoxFit.contain,
@@ -234,35 +294,38 @@ class _RuleCardState extends State<RuleCard>
 
               const SizedBox(width: 10),
 
-              /// 🔹 TEXT
-            Expanded(
-              child: Column(
-                 mainAxisAlignment: MainAxisAlignment.center,
-                 crossAxisAlignment: CrossAxisAlignment.start,
-                 children: [
-               //NEW
-                 Text(
-                    '${widget.title1} ${widget.title2}',
-                    maxLines: 1,
-                    softWrap: false,
-                    style: GoogleFonts.rajdhani(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
+              // ================= CARD TEXT =================
+
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${widget.title1} ${widget.title2}',
+                      maxLines: 1,
+                      softWrap: false,
+                      style: GoogleFonts.rajdhani(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                   Text(
-                     "RULE BOOK",
-                     style: GoogleFonts.rajdhani(
-                       color: AppTheme.borderGold,
-                       fontSize: 10,
-                       fontWeight: FontWeight.bold,
-                     ),
-                   ),
-                 ],
-               ),
-             ),
-                  /// 🔹 LOCK ICON
+
+                    Text(
+                      'RULE BOOK',
+                      style: GoogleFonts.rajdhani(
+                        color: AppTheme.borderGold,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // ================= LOCK ICON =================
+
               if (widget.isLocked)
                 Padding(
                   padding: const EdgeInsets.only(right: 12),
@@ -272,13 +335,6 @@ class _RuleCardState extends State<RuleCard>
                     size: 18,
                   ),
                 ),
-
-              /// 🔹 ARROW
-          //    Icon(
-          //      Icons.arrow_forward_ios,
-           //     color: AppTheme.borderGold,
-           //     size: 16,
-          //    ),
             ],
           ),
         ),

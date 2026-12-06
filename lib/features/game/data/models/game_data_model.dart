@@ -68,8 +68,10 @@ class GameDataModel extends GameDataEntity {
     }
   }
 
+//  factory GameDataModel.fromJson(Map<String, dynamic> json) {
+//    print("json['users_status_list'] : ${json['users_status_list']}");
+//    return GameDataModel(
   factory GameDataModel.fromJson(Map<String, dynamic> json) {
-    print("json['users_status_list'] : ${json['users_status_list']}");
     return GameDataModel(
       matchId: json['match_id'] ?? '',
       auctionCategoryId: json['auction_category_id'] ?? '',

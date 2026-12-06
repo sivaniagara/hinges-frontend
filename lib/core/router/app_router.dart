@@ -44,7 +44,13 @@ class GoRouterRefreshStream extends ChangeNotifier {
   }
 }
 
-Widget pageSlider(context, animation, secondaryAnimation, child){
+//Widget pageSlider(context, animation, secondaryAnimation, child){
+Widget pageSlider(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+    ) {
   const begin = Offset(2.0, 0.0);
   const end = Offset.zero;
   const curve = Curves.easeInOut;
@@ -199,7 +205,8 @@ final router = GoRouter(
             // ✅ Only trigger FetchGameData when entering /game root
             if (state.uri.toString().startsWith('/game')) {
               final extra = state.extra as Map<String, dynamic>?;
-              print("extra : $extra");
+           //   print("extra : $extra");
+              debugPrint("extra : $extra");
               if (extra != null) {
                 bloc.add(
                   FetchGameData(

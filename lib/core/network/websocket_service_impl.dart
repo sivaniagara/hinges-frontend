@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -9,9 +10,11 @@ import 'websocket_service.dart';
 
 class WebSocketServiceImpl implements WebSocketService {
   WebSocket? _socket;
+
   // final String ipAddress = 'wss://api.hingesgames.com/';
   final String ipAddress = 'ws://139.59.39.124:8000/';
   // static final String ipAddress = 'ws://192.168.1.55:8000/'; // local
+
   @override
   Stream<dynamic> get stream =>
       _socket?.map((event) => jsonDecode(event)) ??
@@ -21,19 +24,22 @@ class WebSocketServiceImpl implements WebSocketService {
   Future<Either<Failure, void>> connect(String url) async {
     try {
       if (kDebugMode) {
-        print('$ipAddress$url');
+        debugPrint('Connecting to WebSocket server');
       }
+
       _socket = await WebSocket.connect('$ipAddress$url');
 
       _socket!.done.then((_) {
-        print("Socket closed from server");
+        if (kDebugMode) {
+          debugPrint("WebSocket connection closed");
+        }
       });
+
       return const Right(null);
     } catch (e) {
       return Left(WebSocketFailure(e.toString()));
     }
   }
-
 
   @override
   void send(dynamic data) {

@@ -1,9 +1,11 @@
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/user_data_entity.dart';
 import '../../domain/usecase/get_user_data_usecase.dart';
 import '../../domain/usecase/increase_user_coins_usecase.dart';
+
 part 'home_event.dart';
 part 'home_state.dart';
 
@@ -16,25 +18,28 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     required this.increaseUserCoinsUseCase,
   }) : super(HomeInitial()) {
     on<FetchUserData>((event, emit) async {
-      print('FetchUserData event called...');
+      debugPrint('FetchUserData event called...');
       emit(HomeLoading());
       final result = await getUserDataUseCase(event.firebaseId);
       result.fold(
-        (failure) => emit(HomeError(failure.message)),
-        (userData) => emit(HomeLoaded(userData)),
+            (failure) => emit(HomeError(failure.message)),
+            (userData) => emit(HomeLoaded(userData)),
       );
     });
 
     on<IncreaseUserCoins>((event, emit) async {
       final currentState = state;
       emit(HomeLoading());
-      final result = await increaseUserCoinsUseCase(event.userId, event.coins);
+      final result = await increaseUserCoinsUseCase(
+        event.userId,
+        event.coins,
+      );
       result.fold(
-        (failure) {
+            (failure) {
           debugPrint("Coins increased failed");
           emit(HomeError(failure.message));
         },
-        (_) {
+            (_) {
           debugPrint("Coins increased successfully");
           if (currentState is HomeLoaded) {
             final updatedUserData = currentState.userData.copyWith(

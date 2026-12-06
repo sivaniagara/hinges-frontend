@@ -7,7 +7,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:hinges_frontend/core/presentation/widgets/adaptive_status_bar.dart';
 import 'package:hinges_frontend/core/presentation/widgets/dot_circular_loader.dart';
 import 'package:hinges_frontend/features/game/domain/entities/game_data_entity.dart';
-import 'package:hinges_frontend/features/game/presentation/widgets/pacman_count_down.dart';
 import 'package:hinges_frontend/features/game/presentation/widgets/pie_count_down_timer.dart';
 import 'package:hinges_frontend/features/login/presentation/widgets/mandala_background.dart';
 
@@ -17,7 +16,6 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_images.dart';
 import '../../../../core/utils/so_loud.dart';
 import '../../../home/presentation/bloc/home_bloc.dart';
-import '../../../home/presentation/widgets/app_background.dart';
 import '../../../login/presentation/widgets/shared_decorations.dart';
 import '../../../mini_auction/presentation/enums/mini_auction_franchise_enum.dart';
 import '../../../mini_auction/presentation/pages/mini_auction_screen.dart';

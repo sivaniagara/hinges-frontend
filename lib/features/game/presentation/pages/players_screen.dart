@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,11 +7,7 @@ import 'package:hinges_frontend/features/game/presentation/bloc/game_bloc.dart';
 import 'package:hinges_frontend/features/home/presentation/bloc/home_bloc.dart';
 import 'package:hinges_frontend/features/mini_auction/presentation/enums/mini_auction_franchise_enum.dart';
 
-import '../../../../core/di/dependency_injection.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/app_sounds.dart';
-import '../../../../core/utils/audio_manager.dart';
-import '../../../../core/utils/so_loud.dart';
 import '../../../home/domain/entities/category_and_items_entity.dart';
 import '../../../home/domain/entities/player_entity.dart';
 import '../../../login/presentation/widgets/mandala_background.dart';
@@ -92,9 +86,9 @@ class PlayersScreen extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            border: Border.all(width: 0.8, color: AppTheme.borderGold),
-                            borderRadius: BorderRadius.circular(5),
-                            color: Color(0xFF0A1F44)
+                              border: Border.all(width: 0.8, color: AppTheme.borderGold),
+                              borderRadius: BorderRadius.circular(5),
+                              color: Color(0xFF0A1F44)
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -183,21 +177,21 @@ class PlayersScreen extends StatelessWidget {
                                   final franchise = getFranchise(player.teamId);
 
                                   return _buildTableRow(
-                                    no: '${index + 1}',
-                                    name: player.playerName.toUpperCase(),
-                                    description: getRoleStyle(player, userState.userData.categoryAndItsItem),
-                                    category: getPlayerCategory(player, userState.userData.categoryAndItsItem),
-                                    flag: getPlayerCountryFlag(player, userState.userData.categoryAndItsItem),
-                                    basePrice: context.read<GameBloc>().formatPriceShort(player.basePrice),
-                                    rating: player.baseRating.toString(),
-                                    status: status,
-                                    statusColor: statusColor,
-                                    soldPrice: (player.playerAuctionStatus == PlayerAuctionStatusEnum.sold || player.playerAuctionStatus == PlayerAuctionStatusEnum.buy) 
-                                        ? context.read<GameBloc>().formatPriceShort(player.currentPrice) 
-                                        : '-',
-                                    franchise: franchise != MiniAuctionFranchiseEnum.empty ? franchise.shortName() : '-',
-                                    isOdd: index.isOdd,
-                                    roleImage: acceleratedSet == '1' ? context.read<GameBloc>().getPlayerRoleImageById(player.playerRole) : null
+                                      no: '${index + 1}',
+                                      name: player.playerName.toUpperCase(),
+                                      description: getRoleStyle(player, userState.userData.categoryAndItsItem),
+                                      category: getPlayerCategory(player, userState.userData.categoryAndItsItem),
+                                      flag: getPlayerCountryFlag(player, userState.userData.categoryAndItsItem),
+                                      basePrice: context.read<GameBloc>().formatPriceShort(player.basePrice),
+                                      rating: player.baseRating.toString(),
+                                      status: status,
+                                      statusColor: statusColor,
+                                      soldPrice: (player.playerAuctionStatus == PlayerAuctionStatusEnum.sold || player.playerAuctionStatus == PlayerAuctionStatusEnum.buy)
+                                          ? context.read<GameBloc>().formatPriceShort(player.currentPrice)
+                                          : '-',
+                                      franchise: franchise != MiniAuctionFranchiseEnum.empty ? franchise.shortName() : '-',
+                                      isOdd: index.isOdd,
+                                      roleImage: acceleratedSet == '1' ? context.read<GameBloc>().getPlayerRoleImageById(player.playerRole) : null
                                   );
                                 },
                               ),
@@ -217,7 +211,6 @@ class PlayersScreen extends StatelessWidget {
   }
 
   List<AuctionPlayerStatusEntity> sortByIcpFpIup(List<AuctionPlayerStatusEntity> auctionPlayerList, BuildContext context){
-    final homeLoaded = context.read<HomeBloc>().state as HomeLoaded;
     List<AuctionPlayerStatusEntity> icpList = [];
     List<AuctionPlayerStatusEntity> fpList = [];
     List<AuctionPlayerStatusEntity> iupList = [];
@@ -231,20 +224,6 @@ class PlayersScreen extends StatelessWidget {
       }
     }
     return [...icpList, ...fpList, ...iupList];
-  }
-
-  Widget _buildDiamondDivider() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: Transform.rotate(
-        angle: 45 * 3.14159 / 180,
-        child: Container(
-          width: 6,
-          height: 6,
-          color: const Color(0xFFD4AF37),
-        ),
-      ),
-    );
   }
 
   Widget _buildHeaderStat(String label, String value, String image, Color color) {
@@ -268,8 +247,8 @@ class PlayersScreen extends StatelessWidget {
     return SizedBox(
       height: 30,
       child: VerticalDivider(
-        thickness: 0.4,
-        color: AppTheme.borderGold
+          thickness: 0.4,
+          color: AppTheme.borderGold
       ),
     );
   }

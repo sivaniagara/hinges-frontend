@@ -4,14 +4,15 @@ import 'package:go_router/go_router.dart';
 import '../../utils/app_images.dart';
 import '../../utils/so_loud.dart';
 
-
 class BackIcon extends StatelessWidget {
-  void Function()? onTap;
-  BackIcon({super.key, this.onTap});
+  final VoidCallback? onTap;
+
+  const BackIcon({super.key, this.onTap});
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap ?? (){
+      onTap: onTap ?? () {
         playVibrateOnly();
         context.pop();
       },

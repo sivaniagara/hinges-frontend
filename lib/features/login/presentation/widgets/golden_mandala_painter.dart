@@ -42,7 +42,7 @@ class GoldenMandalaPainter extends CustomPainter {
     // every radius/stroke relative to that so the pattern holds its
     // proportions at any size.
     final scale = size.shortestSide / 400;
-    final rnd = Random(seed ?? DateTime.now().millisecondsSinceEpoch);
+  //  final rnd = Random(seed ?? DateTime.now().millisecondsSinceEpoch);
 
     double s(double v) => v * scale;
 
