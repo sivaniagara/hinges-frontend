@@ -562,7 +562,8 @@ class _AuctionCardState extends State<AuctionCard>
   void _handleTap() {
     if (widget.locked) {
       // Give feedback that this card is locked instead of doing nothing.
-      HapticFeedback.mediumImpact();
+      //HapticFeedback.mediumImpact();
+      playVibrateOnly(duration: 50);
       _shakeController.forward(from: 0);
       return;
     }
@@ -573,7 +574,10 @@ class _AuctionCardState extends State<AuctionCard>
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
 
-    return InkWell(
+   // return InkWell(
+    //  onTap: _handleTap,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: _handleTap,
       child: AnimatedBuilder(
         animation: _shakeAnimation,
@@ -613,7 +617,8 @@ class _AuctionCardState extends State<AuctionCard>
                     barrierColor: Colors.black.withValues(alpha: 0.7),
                     builder: (context) {
                       return Dialog(
-                        backgroundColor: AppTheme.navyBlue,
+                       // backgroundColor: AppTheme.navyBlue,
+                        backgroundColor: Colors.transparent,
                         insetPadding: const EdgeInsets.symmetric(
                           horizontal: 20,
                         ),

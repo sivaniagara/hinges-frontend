@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -40,15 +41,30 @@ class _SettingScreenState extends State<SettingScreen> {
   }
 
   Future<void> _saveSoundSetting(bool value) async {
+    updateFeedbackSettings(sound: value);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isSoundOn', value);
-    updateFeedbackSettings(sound: value);
   }
 
   Future<void> _saveVibrateSetting(bool value) async {
+    updateFeedbackSettings(vibration: value);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isVibrateOn', value);
-    updateFeedbackSettings(vibration: value);
+  }
+
+  Future<void> _openPolicy(String url) async {
+    playTap();
+    try {
+      if (await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
+        return;
+      }
+    } catch (_) {
+      // Show a message if the browser cannot be opened.
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Unable to open the website.')),
+    );
   }
 
   @override
@@ -161,6 +177,7 @@ class _SettingScreenState extends State<SettingScreen> {
                                       onToggle: (val) {
                                         setState(() => isSoundOn = val);
                                         _saveSoundSetting(val);
+                                        if (val) playTap();
                                       },
                                     ),
                                     // Vibrate
@@ -176,22 +193,21 @@ class _SettingScreenState extends State<SettingScreen> {
                                       onToggle: (val) {
                                         setState(() => isVibrateOn = val);
                                         _saveVibrateSetting(val);
+                                        if (val) playVibrateOnly(duration: 50);
                                       },
                                     ),
                                     _buildNavigationTile(
                                       image: AppImages.termsAndCondition,
                                       title: 'TERMS AND CONDITIONS',
                                       onTap: () {
-                                        playTap();
-                                        // TODO: Add Navigation
+                                        _openPolicy('https://hingesgames.com/terms-and-conditions');
                                       },
                                     ),
                                     _buildNavigationTile(
                                       image: AppImages.privacyPolicy,
                                       title: 'PRIVACY POLICY',
                                       onTap: () {
-                                        playTap();
-                                        // TODO: Add Navigation
+                                        _openPolicy('https://hingesgames.com/privacy-policy');
                                       },
                                     ),
                                   ],
@@ -261,7 +277,6 @@ class _SettingScreenState extends State<SettingScreen> {
                   child: GestureDetector(
                     onTap: () {
                       onToggle(true);
-                      playTap();
                     },
                     child: Container(
                       height: 30,
@@ -307,7 +322,6 @@ class _SettingScreenState extends State<SettingScreen> {
                   child: GestureDetector(
                     onTap: () {
                       onToggle(false);
-                      playTap();
                     },
                     child: Container(
                       height: 30,
@@ -399,4 +413,3 @@ class _SettingScreenState extends State<SettingScreen> {
     );
   }
 }
-
