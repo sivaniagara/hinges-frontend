@@ -1,22 +1,13 @@
-import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:hinges_frontend/features/login/presentation/widgets/mandala_background.dart';
 
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/app_images.dart';
-import '../../../login/presentation/widgets/shared_decorations.dart';
 
 /// Rule book detail screen for "Mini Auction Lite".
 ///
-/// Design language: real glassmorphism (frosted blur panels, not flat black
-/// overlays) so the cards sit on top of the blue starfield background rather
-/// than fighting it. Each category carries its own accent color — pulled
-/// from the same curated gradients — so tabs and their content read as
-/// distinct sections while staying inside one cohesive gold/blue palette.
+/// E design with H6 Golden Circuit background.
 class MiniAuctionLiteRuleBookScreen extends StatefulWidget {
   const MiniAuctionLiteRuleBookScreen({super.key});
 
@@ -28,7 +19,7 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
   static final List<_RuleCategory> _categories = [
     _RuleCategory(
       label: 'OVERVIEW',
-      accent: const Color(0xFFFDC830),
+      accent: const Color(0xFF84BCE9),
       sections: [
         _RuleSection(
           number: '1',
@@ -50,7 +41,7 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
     ),
     _RuleCategory(
       label: 'SQUAD & BOWLING',
-      accent: const Color(0xFF4FC3F7),
+      accent: const Color(0xFF62C9BC),
       sections: [
         _RuleSection(
           number: '3',
@@ -146,7 +137,7 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
     ),
     _RuleCategory(
       label: 'BIDDING & QUALIFICATION',
-      accent: const Color(0xFFFFA451),
+      accent: const Color(0xFFD3AE59),
       sections: [
         _RuleSection(
           number: '9',
@@ -206,7 +197,7 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
     ),
     _RuleCategory(
       label: 'RESULTS & PRIZES',
-      accent: const Color(0xFFE85D9E),
+      accent: const Color(0xFFC4A0E9),
       sections: [
         _RuleSection(
           number: '13',
@@ -276,6 +267,14 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
     ),
   ];
 
+  Color _pointAccent(String number, Color fallback) {
+    final point = int.parse(number);
+    if (point <= 4) return const Color(0xFF84BCE9);
+    if (point <= 8) return const Color(0xFF62C9BC);
+    if (point <= 12) return const Color(0xFFD3AE59);
+    return fallback;
+  }
+
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _viewportKey = GlobalKey();
   final List<GlobalKey> _sectionKeys = List.generate(17, (_) => GlobalKey());
@@ -337,10 +336,8 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
   Widget build(BuildContext context) {
     return AdaptiveStatusBar(
       color: Theme.of(context).colorScheme.surface,
-      child: MandalaBackground(
-        animateContent: false,
-        showParticle: false,
-        backGroundColor: AppTheme.deepNavy,
+      child: CustomPaint(
+        painter: _GoldenCircuitPainter(),
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Column(
@@ -380,7 +377,7 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
                                         key: _sectionKeys[int.parse(section.number) - 1],
                                         child: Semantics(
                                           label: category.label,
-                                          child: _RuleCard(section: section, accent: category.accent),
+                                          child: _RuleCard(section: section, accent: _pointAccent(section.number, category.accent)),
                                         ),
                                       )
                                     else
@@ -389,14 +386,15 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
                                         padding: const EdgeInsets.only(top: 8),
                                         child: ConstrainedBox(
                                           constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                                          child: _Glass(
+                                          child: _RulePanel(
+                                            accent: _pointAccent(section.number, category.accent),
                                             padding: const EdgeInsets.all(14),
                                             child: Column(
                                               crossAxisAlignment: CrossAxisAlignment.stretch,
                                               children: [
-                                                const Center(child: GoldenTitle(title: 'ABBREVIATIONS', fontSize: 18)),
+                                                Center(child: Text('ABBREVIATIONS', style: GoogleFonts.rajdhani(color: _pointAccent(section.number, category.accent), fontSize: 16, fontWeight: FontWeight.w700))),
                                                 const SizedBox(height: 10),
-                                                _RuleTableView(table: section.table!, accent: category.accent),
+                                                _RuleTableView(table: section.table!, accent: _pointAccent(section.number, category.accent)),
                                               ],
                                             ),
                                           ),
@@ -425,87 +423,28 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
 
 class _Header extends StatelessWidget {
   final VoidCallback onBack;
-
   const _Header({required this.onBack});
-
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 60,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image.asset(AppImages.goldenStarLine, width: 50),
-              const SizedBox(width: 10),
-              Container(
-                width: 240,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xff082F5D),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: AppTheme.borderGold,
-                    width: 1.5,
-                  ),
-                ),
-                child: const GoldenTitle(
-                  title: 'MINI AUCTION LITE',
-                  fontSize: 20,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Transform(
-                alignment: Alignment.center,
-                transform: Matrix4.rotationY(math.pi),
-                child: Image.asset(AppImages.goldenStarLine, width: 50),
-              ),
-            ],
-          ),
-          // ================= RULE BOOK ICON =================
-
-          Positioned(
-            left: 5,
-            top: 5,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset(
-                  AppImages.ruleBookMenuIcon,
-                  width: 50,
-                  height: 50,
-                  fit: BoxFit.contain,
-                ),
-
-                const SizedBox(width: 5),
-
-                Text(
-                  'RULE BOOK',
-                  style: GoogleFonts.roboto(
-                    color: AppTheme.borderGold,
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            right: 5,
-            top: 5,
-            child: GestureDetector(
-              onTap: onBack,
-              child: Image.asset(AppImages.backMenuIcon, width: 40),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    height: 54, width: double.infinity,
+    child: Stack(alignment: Alignment.center, children: [
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 120),
+          child: SizedBox(width: 340, height: 38,
+              child: CustomPaint(painter: _InfoTitlePainter(),
+                  child: Center(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: FittedBox(fit: BoxFit.scaleDown, child: Text('MINI AUCTION LITE',
+                          style: GoogleFonts.cinzel(color: AppTheme.borderGold, fontSize: 18, fontWeight: FontWeight.w800)))))))),
+      Positioned(left: 8, child: Row(children: [
+        const Icon(Icons.menu_book_outlined, size: 38, color: AppTheme.borderGold),
+        const SizedBox(width: 5),
+        Text('RULE BOOK', style: GoogleFonts.rajdhani(color: AppTheme.borderGold, fontSize: 13, fontWeight: FontWeight.w700)),
+      ])),
+      Positioned(right: 5, child: GestureDetector(onTap: onBack,
+          behavior: HitTestBehavior.opaque,
+          child: const SizedBox(width: 50, height: 50,
+              child: Icon(Icons.arrow_back_rounded, size: 50, color: AppTheme.borderGold)))),
+    ]),
+  );
 }
 
 class _OrnamentDivider extends StatelessWidget {
@@ -568,95 +507,106 @@ class _PointRail extends StatelessWidget {
       margin: const EdgeInsets.only(left: 10, right: 4, bottom: 8),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xff082F5D),
+        color: const Color(0xFF091E34),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: AppTheme.borderGold, width: 1.5),
       ),
-      child: ListView.separated(
-        padding: EdgeInsets.zero,
-        itemCount: titles.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 3),
-        itemBuilder: (context, index) {
-          final active = index == activeIndex;
-          final color = active ? const Color(0xff082F5D) : AppTheme.borderGold;
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onTap(index),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              constraints: const BoxConstraints(minHeight: 30),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-              decoration: BoxDecoration(
-                color: active ? AppTheme.borderGold : const Color(0xff082F5D),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 25,
-                    child: Text('${index + 1}.', style: GoogleFonts.rajdhani(color: color, fontSize: 13, fontWeight: FontWeight.bold)),
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            height: 28,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFF173B5D),
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: AppTheme.borderGold, width: .8),
+            ),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  'POINT ${(activeIndex + 1).toString().padLeft(2, '0')} / ${titles.length}',
+                  style: GoogleFonts.robotoCondensed(
+                    color: AppTheme.borderGold,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                   ),
-                  Expanded(
-                    child: Text(
-                      titles[index],
-                      softWrap: true,
-                      style: GoogleFonts.rajdhani(
-                        color: color,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          );
-        },
+          ),
+          const SizedBox(height: 6),
+          Expanded(
+            child: ListView.separated(
+              padding: EdgeInsets.zero,
+              itemCount: titles.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 3),
+              itemBuilder: (context, index) {
+                final active = index == activeIndex;
+                final color = active ? const Color(0xff082F5D) : AppTheme.borderGold;
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onTap(index),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    constraints: const BoxConstraints(minHeight: 30),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: active ? AppTheme.borderGold : const Color(0xFF102D49),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 25,
+                          child: Text('${index + 1}.', style: GoogleFonts.rajdhani(color: color, fontSize: 13, fontWeight: FontWeight.bold)),
+                        ),
+                        Expanded(
+                          child: Text(
+                            titles[index],
+                            softWrap: true,
+                            style: GoogleFonts.rajdhani(
+                              color: color,
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
 // ---------------------------------------------------------------------------
-// Glass primitive — the one building block every panel is made from
+// Championship rule panels
 // ---------------------------------------------------------------------------
 
-class _Glass extends StatelessWidget {
+class _RulePanel extends StatelessWidget {
   final Widget child;
-  final double opacity;
   final EdgeInsets padding;
-  final Color? tint;
-
-  const _Glass({
-    required this.child,
-    this.opacity = 0.08,
-    this.padding = EdgeInsets.zero,
-  }) : tint = null;
-
+  final Color accent;
+  const _RulePanel({required this.child, required this.accent, this.padding = EdgeInsets.zero});
   @override
   Widget build(BuildContext context) {
-    final base = tint ?? Colors.white;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            color: base.withValues(alpha: opacity),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: AppTheme.borderGold, width: 1.5),
-          ),
-          child: child,
-        ),
-      ),
-    );
+    final base = switch (accent.toARGB32()) {
+      0xFF84BCE9 => const Color(0xFF183B60),
+      0xFF62C9BC => const Color(0xFF123B40),
+      0xFFD3AE59 => const Color(0xFF40321C),
+      _ => const Color(0xFF34264C),
+    };
+    return CustomPaint(painter: _HomeTilePainter(base, accent),
+        child: Padding(padding: padding, child: child));
   }
 }
-
-// ---------------------------------------------------------------------------
-// Rule card
-// ---------------------------------------------------------------------------
 
 class _RuleCategory {
   final String label;
@@ -722,8 +672,8 @@ class _RuleCard extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: _Glass(
-        opacity: 0.09,
+      child: _RulePanel(
+        accent: accent,
         padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
         child: Stack(
           children: [
@@ -745,26 +695,25 @@ class _RuleCard extends StatelessWidget {
                       height: 28,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(4),
                         gradient: LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: [accent, accent.withValues(alpha: 0.75)],
                         ),
-                        boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.45), blurRadius: 8, spreadRadius: 0.5)],
                       ),
                       child: Text(
-                        section.number,
+                        section.number.padLeft(2, '0'),
                         style: GoogleFonts.rajdhani(color: Colors.black, fontSize: 12, fontWeight: FontWeight.w900),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        section.title,
+                        section.title.toUpperCase(),
                         style: GoogleFonts.rajdhani(
-                          color: Colors.white,
-                          fontSize: 14.5,
+                          color: accent,
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.2,
                         ),
@@ -787,7 +736,7 @@ class _RuleCard extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 5),
                     child: Text(
                       p,
-                      style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 12, height: 1.42, fontWeight: FontWeight.w500),
+                      style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 13, height: 1.42, fontWeight: FontWeight.w500),
                     ),
                   ),
                 if (section.statTiles.isNotEmpty)
@@ -819,7 +768,7 @@ class _RuleCard extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     b,
-                                    style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 12, height: 1.35, fontWeight: FontWeight.w500),
+                                    style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 13, height: 1.35, fontWeight: FontWeight.w500),
                                   ),
                                 ),
                               ],
@@ -883,7 +832,7 @@ class _StatTileView extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(tile.value, style: GoogleFonts.rajdhani(color: color, fontSize: 14, fontWeight: FontWeight.w800)),
+          Text(tile.value, style: GoogleFonts.robotoCondensed(color: color, fontSize: 14, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(
             tile.label,
@@ -990,4 +939,83 @@ class _Footnote extends StatelessWidget {
       ),
     );
   }
+}
+
+class _GoldenCircuitPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..shader = const LinearGradient(
+      begin: Alignment.topLeft, end: Alignment.bottomRight,
+      colors: [Color(0xFF143551), Color(0xFF040E20)],
+    ).createShader(rect));
+    final line = Paint()..color = const Color(0xFFD9B76A).withValues(alpha: .16)
+      ..style = PaintingStyle.stroke..strokeWidth = .8;
+    final node = Paint()..color = const Color(0xFFD9B76A).withValues(alpha: .30);
+    canvas.save();
+    canvas.clipRect(rect);
+    for (final mirror in [false, true]) {
+      canvas.save();
+      if (mirror) { canvas.translate(size.width, size.height); canvas.rotate(3.141592653589793); }
+      for (int i = 0; i < 8; i++) {
+        final y = size.height * (i + .5) / 8;
+        final x = size.width * (.08 + (i % 4) * .025);
+        final end = size.width * (.23 + (i % 3) * .025);
+        final dy = size.height * .055;
+        canvas.drawPath(Path()..moveTo(0, y)..lineTo(x, y)
+          ..lineTo(x + dy, y + dy)..lineTo(end, y + dy), line);
+        canvas.drawCircle(Offset(end, y + dy), 2, node);
+      }
+      canvas.restore();
+    }
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant _GoldenCircuitPainter oldDelegate) => false;
+}
+
+class _HomeTilePainter extends CustomPainter {
+  final Color base, accent;
+  _HomeTilePainter(this.base, this.accent);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    const c = 10.0;
+    final path = Path()..moveTo(c, 1)..lineTo(w-c, 1)..lineTo(w-1, c)
+      ..lineTo(w-1, h-c)..lineTo(w-c, h-1)..lineTo(c, h-1)..lineTo(1, h-c)..lineTo(1, c)..close();
+    canvas.drawPath(path, Paint()..shader = LinearGradient(begin: Alignment.topLeft,
+        end: Alignment.bottomRight, colors: [base, Color.lerp(base, const Color(0xFF07182D), .45)!])
+        .createShader(Offset.zero & size));
+    final p = Paint()..color = accent..style = PaintingStyle.stroke..strokeWidth = 1.2;
+    canvas.drawPath(path, p);
+    final corners = Path()..moveTo(6, 29)..lineTo(6, 13)..lineTo(13, 6)..lineTo(29, 6)
+      ..moveTo(w-29, h-6)..lineTo(w-13, h-6)..lineTo(w-6, h-13)..lineTo(w-6, h-29);
+    canvas.drawPath(corners, p..strokeWidth = 2);
+  }
+  @override
+  bool shouldRepaint(covariant _HomeTilePainter oldDelegate) => oldDelegate.base != base || oldDelegate.accent != accent;
+}
+
+class _InfoTitlePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final outer = Path()..moveTo(1,h/2)..lineTo(17,1)..lineTo(w-17,1)
+      ..lineTo(w-1,h/2)..lineTo(w-17,h-1)..lineTo(17,h-1)..close();
+    canvas.drawPath(outer, Paint()..shader = const LinearGradient(
+      begin: Alignment.topCenter, end: Alignment.bottomCenter,
+      colors: [Color(0xFF19466B), Color(0xFF061C38)],
+    ).createShader(Offset.zero & size));
+    canvas.drawPath(outer, Paint()..color = AppTheme.borderGold..style = PaintingStyle.stroke..strokeWidth = 1.5);
+    final inner = Path()..moveTo(8,h/2)..lineTo(21,5)..lineTo(w-21,5)
+      ..lineTo(w-8,h/2)..lineTo(w-21,h-5)..lineTo(21,h-5)..close();
+    canvas.drawPath(inner, Paint()..color = AppTheme.borderGold..style = PaintingStyle.stroke..strokeWidth = 0.6);
+    for (final x in [25.0,w-25]) {
+      final y = h/2;
+      canvas.drawPath(Path()..moveTo(x,y-4)..lineTo(x+4,y)..lineTo(x,y+4)
+        ..lineTo(x-4,y)..close(), Paint()..color = AppTheme.borderGold);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _InfoTitlePainter oldDelegate) => false;
 }

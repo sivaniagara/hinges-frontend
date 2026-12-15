@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -8,9 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/app_images.dart';
 import '../../../../core/utils/so_loud.dart';
-import '../../../login/presentation/widgets/shared_decorations.dart';
 import '../../domain/entities/user_data_entity.dart';
 
 class SettingScreen extends StatefulWidget {
@@ -33,6 +29,7 @@ class _SettingScreenState extends State<SettingScreen> {
 
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     setState(() {
       isSoundOn = prefs.getBool('isSoundOn') ?? true;
       isVibrateOn = prefs.getBool('isVibrateOn') ?? true;
@@ -69,347 +66,180 @@ class _SettingScreenState extends State<SettingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
     return AdaptiveStatusBar(
       color: Theme.of(context).colorScheme.surface,
-      child: Container(
-        color: AppTheme.deepNavy,
+      child: CustomPaint(
+        painter: _GoldenCircuitPainter(),
         child: Scaffold(
           backgroundColor: Colors.transparent,
-          body: Stack(
-            children: [
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: Center(
-                    child: Opacity(
-                      opacity: 0.04,
-                      child: Image.asset(
-                        AppImages.indianBiddingLeague,
-                        height: size.height * 0.85,
-                        width: size.width * 0.65,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Column(
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    height: 60,
-                    child: Stack(
-                      children: [
-                        Center(
-                          child: Row(
-                            spacing: 10,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Image.asset(AppImages.goldenStarLine, width: 50),
-                              Container(
-                                width: 200,
-                                height: 36,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xff082F5D),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: AppTheme.borderGold,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: const GoldenTitle(
-                                  title: 'SETTINGS',
-                                  fontSize: 20,
-                                ),
-                              ),
-                              Transform(
-                                alignment: Alignment.center,
-                                transform: Matrix4.rotationY(math.pi),
-                                child: Image.asset(
-                                  AppImages.goldenStarLine,
-                                  width: 50,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Positioned(
-                          right: 5,
-                          top: 5,
-                          child: GestureDetector(
-                            onTap: () => context.pop(),
-                            child: Image.asset(
-                              AppImages.homeMenuIcon,
-                              width: 50,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) => SingleChildScrollView(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: constraints.maxHeight,
-                          ),
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: SizedBox(
-                                width: size.width * 0.80,
-                                child: Column(
-                                  spacing: 15,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    // Game Sound
-                                    _buildToggleRow(
-                                      leadingIcon: Icons.volume_down,
-                                      icon: AppImages.soundIcon,
-                                      title: 'GAME SOUND',
-                                      isActive: isSoundOn,
-                                      onLabel: 'ON',
-                                      offLabel: 'MUTE',
-                                      onIcon: Icons.volume_up,
-                                      offIcon: Icons.volume_off,
-                                      onToggle: (val) {
-                                        setState(() => isSoundOn = val);
-                                        _saveSoundSetting(val);
-                                        if (val) playTap();
-                                      },
-                                    ),
-                                    // Vibrate
-                                    _buildToggleRow(
-                                      leadingIcon: Icons.vibration_sharp,
-                                      icon: AppImages.vibrateIcon,
-                                      title: 'VIBRATE',
-                                      isActive: isVibrateOn,
-                                      onLabel: 'ON',
-                                      offLabel: 'OFF',
-                                      onIcon: Icons.vibration,
-                                      offIcon: Icons.phone_android,
-                                      onToggle: (val) {
-                                        setState(() => isVibrateOn = val);
-                                        _saveVibrateSetting(val);
-                                        if (val) playVibrateOnly(duration: 50);
-                                      },
-                                    ),
-                                    _buildNavigationTile(
-                                      image: AppImages.termsAndCondition,
-                                      title: 'TERMS AND CONDITIONS',
-                                      onTap: () {
-                                        _openPolicy('https://hingesgames.com/terms-and-conditions');
-                                      },
-                                    ),
-                                    _buildNavigationTile(
-                                      image: AppImages.privacyPolicy,
-                                      title: 'PRIVACY POLICY',
-                                      onTap: () {
-                                        _openPolicy('https://hingesgames.com/privacy-policy');
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          body: SafeArea(
+            child: Column(children: [
+              SizedBox(height: 54, child: Stack(children: [
+                Center(child: SizedBox(width: 280, height: 38,
+                    child: CustomPaint(painter: _InfoTitlePainter(),
+                        child: Center(child: Text('SETTINGS', style: GoogleFonts.cinzel(
+                            color: AppTheme.borderGold, fontSize: 18, fontWeight: FontWeight.w800,
+                            letterSpacing: 1.2)))))),
+                Positioned(top: 2, right: 5, child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => context.pop(),
+                    child: SizedBox(width: 50, height: 50,
+                        child: Icon(Icons.home_outlined, size: 50, color: AppTheme.borderGold)))),
+              ])),
+              Expanded(child: LayoutBuilder(builder: (context, constraints) {
+                return Center(child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 400),
+                      child: Column(mainAxisSize: MainAxisSize.min, spacing: 10, children: [
+                        _tile(title: 'GAME SOUND', icon: Icons.volume_up_outlined,
+                            base: const Color(0xFF123B40), accent: const Color(0xFF62C9BC),
+                            active: isSoundOn, offLabel: 'MUTE', onToggle: (val) {
+                              setState(() => isSoundOn = val);
+                              _saveSoundSetting(val);
+                              if (val) playTap();
+                            }),
+                        _tile(title: 'VIBRATE', icon: Icons.vibration,
+                            base: const Color(0xFF123B40), accent: const Color(0xFF62C9BC),
+                            active: isVibrateOn, offLabel: 'OFF', onToggle: (val) {
+                              setState(() => isVibrateOn = val);
+                              _saveVibrateSetting(val);
+                              if (val) playVibrateOnly(duration: 50);
+                            }),
+                        _tile(title: 'TERMS AND CONDITIONS', icon: Icons.description_outlined,
+                            base: const Color(0xFF40321C), accent: const Color(0xFFD3AE59),
+                            onTap: () => _openPolicy('https://hingesgames.com/terms-and-conditions')),
+                        _tile(title: 'PRIVACY POLICY', icon: Icons.verified_user_outlined,
+                            base: const Color(0xFF34264C), accent: const Color(0xFFC4A0E9),
+                            onTap: () => _openPolicy('https://hingesgames.com/privacy-policy')),
+                      ])),
+                ));
+              })),
+            ]),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildToggleRow({
-    IconData? leadingIcon,
-    required String icon,
-    required String title,
-    required bool isActive,
-    required String onLabel,
-    required String offLabel,
-    required IconData onIcon,
-    required IconData offIcon,
-    required ValueChanged<bool> onToggle,
-  }) {
-    return SizedBox(
-      width: 320,
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: AppTheme.borderGold, width: 2),
-            ),
-            child: leadingIcon == null
-                ? Image.asset(icon, width: 25, height: 25)
-                : Icon(leadingIcon, color: AppTheme.borderGold, size: 25),
+  Widget _tile({required String title, required IconData icon,
+    required Color base, required Color accent, bool? active,
+    String offLabel = 'OFF', ValueChanged<bool>? onToggle, VoidCallback? onTap}) {
+    return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap,
+      child: CustomPaint(painter: _HomeTilePainter(base, accent),
+        child: SizedBox(height: 46, width: double.infinity,
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(children: [
+              Icon(icon, color: accent, size: 26),
+              const SizedBox(width: 10),
+              Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 15,
+                      fontWeight: FontWeight.w700))),
+              const SizedBox(width: 8),
+              if (active != null && onToggle != null)
+                Container(width: 134, height: 30, padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(color: const Color(0xFF07182D),
+                        borderRadius: BorderRadius.circular(5), border: Border.all(color: accent)),
+                    child: Row(children: [
+                      Expanded(child: _toggle('ON', active, accent, () => onToggle(true))),
+                      Expanded(child: _toggle(offLabel, !active, accent, () => onToggle(false))),
+                    ]))
+              else Icon(Icons.chevron_right, color: accent, size: 24),
+            ]),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              title,
-              style: GoogleFonts.rajdhani(
-                color: Colors.white,
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          Container(
-            height: 30,
-            width: 150,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(width: 1, color: AppTheme.borderGold),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      onToggle(true);
-                    },
-                    child: Container(
-                      height: 30,
-                      decoration: BoxDecoration(
-                        borderRadius: const BorderRadius.horizontal(
-                          left: Radius.circular(8),
-                        ),
-                        gradient: isActive
-                            ? LinearGradient(
-                          colors: [
-                            Colors.amberAccent.shade100,
-                            Colors.amber.shade50,
-                            Colors.amberAccent.shade100,
-                          ],
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                        )
-                            : null,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            onIcon,
-                            color: isActive ? Colors.black : Colors.white38,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            onLabel,
-                            style: GoogleFonts.rajdhani(
-                              color: isActive ? Colors.black : Colors.white38,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      onToggle(false);
-                    },
-                    child: Container(
-                      height: 30,
-                      decoration: BoxDecoration(
-                        borderRadius: const BorderRadius.horizontal(
-                          right: Radius.circular(8),
-                        ),
-                        gradient: !isActive
-                            ? LinearGradient(
-                          colors: [
-                            Colors.amberAccent.shade100,
-                            Colors.amber.shade50,
-                            Colors.amberAccent.shade100,
-                          ],
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                        )
-                            : null,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            offIcon,
-                            color: !isActive ? Colors.black : Colors.white38,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            offLabel,
-                            style: GoogleFonts.rajdhani(
-                              color: !isActive ? Colors.black : Colors.white38,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildNavigationTile({
-    required String image,
-    required String title,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 38,
-        width: 320,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: const Color(0xff082F5D),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppTheme.borderGold, width: 1),
-        ),
-        child: Row(
-          children: [
-            Image.asset(image, width: 25, height: 25),
-            const SizedBox(width: 15),
-            Expanded(
-              child: Text(
-                title,
-                style: GoogleFonts.rajdhani(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(
-              Icons.arrow_forward_ios,
-              color: AppTheme.borderGold,
-              size: 20,
-            ),
-          ],
-        ),
-      ),
-    );
+  Widget _toggle(String label, bool selected, Color accent, VoidCallback onTap) {
+    return Semantics(button: true, selected: selected, child: GestureDetector(
+      behavior: HitTestBehavior.opaque, onTap: onTap,
+      child: Container(alignment: Alignment.center,
+          decoration: BoxDecoration(color: selected ? accent : Colors.transparent,
+              borderRadius: BorderRadius.circular(3)),
+          child: Text(label, style: GoogleFonts.rajdhani(
+              color: selected ? const Color(0xFF07182D) : Colors.white54,
+              fontSize: 13, fontWeight: FontWeight.w700))),
+    ));
   }
 }
+
+// H6 — Golden Circuit: static, asset-free background.
+class _GoldenCircuitPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..shader = const LinearGradient(
+      begin: Alignment.topLeft, end: Alignment.bottomRight,
+      colors: [Color(0xFF143551), Color(0xFF040E20)],
+    ).createShader(rect));
+    final line = Paint()..color = const Color(0xFFD9B76A).withValues(alpha: .16)
+      ..style = PaintingStyle.stroke..strokeWidth = .8;
+    final node = Paint()..color = const Color(0xFFD9B76A).withValues(alpha: .30);
+    canvas.save();
+    canvas.clipRect(rect);
+    for (final mirror in [false, true]) {
+      canvas.save();
+      if (mirror) { canvas.translate(size.width, size.height); canvas.rotate(3.141592653589793); }
+      for (int i = 0; i < 8; i++) {
+        final y = size.height * (i + .5) / 8;
+        final x = size.width * (.08 + (i % 4) * .025);
+        final end = size.width * (.23 + (i % 3) * .025);
+        final dy = size.height * .055;
+        canvas.drawPath(Path()..moveTo(0, y)..lineTo(x, y)
+          ..lineTo(x + dy, y + dy)..lineTo(end, y + dy), line);
+        canvas.drawCircle(Offset(end, y + dy), 2, node);
+      }
+      canvas.restore();
+    }
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant _GoldenCircuitPainter oldDelegate) => false;
+}
+class _HomeTilePainter extends CustomPainter {
+  final Color base, accent;
+  _HomeTilePainter(this.base, this.accent);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    const c = 10.0;
+    final path = Path()..moveTo(c, 1)..lineTo(w-c, 1)..lineTo(w-1, c)
+      ..lineTo(w-1, h-c)..lineTo(w-c, h-1)..lineTo(c, h-1)..lineTo(1, h-c)..lineTo(1, c)..close();
+    canvas.drawPath(path, Paint()..shader = LinearGradient(begin: Alignment.topLeft,
+        end: Alignment.bottomRight, colors: [base, Color.lerp(base, const Color(0xFF07182D), .45)!])
+        .createShader(Offset.zero & size));
+    final p = Paint()..color = accent..style = PaintingStyle.stroke..strokeWidth = 1.2;
+    canvas.drawPath(path, p);
+    final corners = Path()..moveTo(6, 29)..lineTo(6, 13)..lineTo(13, 6)..lineTo(29, 6)
+      ..moveTo(w-29, h-6)..lineTo(w-13, h-6)..lineTo(w-6, h-13)..lineTo(w-6, h-29);
+    canvas.drawPath(corners, p..strokeWidth = 2);
+  }
+  @override
+  bool shouldRepaint(covariant _HomeTilePainter oldDelegate) => oldDelegate.base != base || oldDelegate.accent != accent;
+}
+
+class _InfoTitlePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final outer = Path()..moveTo(1,h/2)..lineTo(17,1)..lineTo(w-17,1)
+      ..lineTo(w-1,h/2)..lineTo(w-17,h-1)..lineTo(17,h-1)..close();
+    canvas.drawPath(outer, Paint()..shader = const LinearGradient(
+      begin: Alignment.topCenter, end: Alignment.bottomCenter,
+      colors: [Color(0xFF19466B), Color(0xFF061C38)],
+    ).createShader(Offset.zero & size));
+    canvas.drawPath(outer, Paint()..color = AppTheme.borderGold..style = PaintingStyle.stroke..strokeWidth = 1.5);
+    final inner = Path()..moveTo(8,h/2)..lineTo(21,5)..lineTo(w-21,5)
+      ..lineTo(w-8,h/2)..lineTo(w-21,h-5)..lineTo(21,h-5)..close();
+    canvas.drawPath(inner, Paint()..color = AppTheme.borderGold..style = PaintingStyle.stroke..strokeWidth = 0.6);
+    for (final x in [25.0,w-25]) {
+      final y = h/2;
+      canvas.drawPath(Path()..moveTo(x,y-4)..lineTo(x+4,y)..lineTo(x,y+4)
+        ..lineTo(x-4,y)..close(), Paint()..color = AppTheme.borderGold);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _InfoTitlePainter oldDelegate) => false;
+}
+

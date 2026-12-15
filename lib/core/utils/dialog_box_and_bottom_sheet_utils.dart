@@ -102,7 +102,7 @@ class _GamingLoaderState extends State<_GamingLoader>
                     animation: _rotation,
                     builder: (_, _) {
                       return Transform.rotate(
-                     //   angle: _rotation.value * 2 * Math.pi,
+                        //   angle: _rotation.value * 2 * Math.pi,
                         angle: _rotation.value * 2 * math.pi,
                         child: Container(
                           decoration: BoxDecoration(
@@ -405,11 +405,11 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
   final TextEditingController nameController = TextEditingController();
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
 
- // showModalBottomSheet(
+  // showModalBottomSheet(
   //  context: context,
- //   isScrollControlled: true,
- //   backgroundColor: Colors.transparent,
- //   builder: (context) {
+  //   isScrollControlled: true,
+  //   backgroundColor: Colors.transparent,
+  //   builder: (context) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -423,162 +423,124 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
         padding: EdgeInsets.only(
           bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.black,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-            border: Border.all(color: Colors.amber.withValues(alpha: 0.5), width: 1.5),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.7),
-                blurRadius: 30,
-                offset: const Offset(0, -6),
-              ),
-            ],
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: SingleChildScrollView(
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  /// DRAG HANDLE
-                  Container(
-                    width: 36,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      color: Colors.amber.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  Text(
-                    'GUEST LOGIN',
-                    style: GoogleFonts.rajdhani(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.amber.shade300,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                //  Text(
-               //     'Please Enter Your Name',
-                //    textAlign: TextAlign.center,
-                //    style: GoogleFonts.oxanium(
-                //      color: Colors.white70,
-                 //     fontSize: 12,
-                 //     fontWeight: FontWeight.w500,
-                 //   ),
-                //  ),
-                  const SizedBox(height: 10),
-
-                  /// THEMED INPUT FIELD — black fill, black icon
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: Colors.amber.withValues(alpha: 0.5),
-                        width: 1.2,
+        child: CustomPaint(
+          painter: const _GuestPanelPainter(),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: SingleChildScrollView(
+              child: Form(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    /// DRAG HANDLE
+                    Container(
+                      width: 36,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD9B76A).withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(4),
                       ),
                     ),
-                    child: TextFormField(
-                      controller: nameController,
-                      cursorColor: Colors.amber,
-                      textCapitalization: TextCapitalization.characters,
-                      style: GoogleFonts.oxanium(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1,
-                        fontSize: 14,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(width: 260, height: 34,
+                        child: CustomPaint(painter: const _GuestHeadingPainter(),
+                          child: Center(child: Text('GUEST LOGIN', style: GoogleFonts.cinzel(
+                            fontSize: 17, fontWeight: FontWeight.w800,
+                            color: const Color(0xFFF4D58B), letterSpacing: 1,
+                          ))),
+                        ),
                       ),
-                      decoration: InputDecoration(
-                      //  counterText: '',
-                        isDense: true,
-                        hintText: 'Enter Your Name',
-                        hintStyle: GoogleFonts.oxanium(color: Colors.white38, fontSize: 13),
-                        prefixIcon: const Icon(Icons.person_outline, color: Colors.amber, size: 20),
-                        prefixIconColor: Colors.amber,
-                        filled: true,
-                        fillColor: Colors.black,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        border: OutlineInputBorder(
-                          borderSide: BorderSide.none,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderSide: BorderSide.none,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderSide: BorderSide(color: Colors.amber.shade300, width: 1.5),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        errorBorder: OutlineInputBorder(
-                          borderSide: const BorderSide(color: Colors.redAccent, width: 1.2),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        focusedErrorBorder: OutlineInputBorder(
-                          borderSide: const BorderSide(color: Colors.redAccent, width: 1.2),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        errorStyle: GoogleFonts.oxanium(fontSize: 11),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please enter your name';
-                        }
-                        return null;
-                      },
                     ),
-                  ),
-                  const SizedBox(height: 10),
-
-                  /// CONTINUE BUTTON
-                  SizedBox(
-                    width: double.infinity,
-                    child: GestureDetector(
-                      onTap: () {
-                        playTap();
-                        if (formKey.currentState!.validate()) {
-                          Navigator.pop(context);
-                          onContinue(nameController.text);
-                     //     onContinue(nameController.text.trim().toUpperCase());
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.amber.shade600,
-                              Colors.amber.shade300,
-                            ],
+                    const SizedBox(height: 14),
+                    /// THEMED INPUT FIELD — black fill, black icon
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF082F5D),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: const Color(0xFFD9B76A),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: TextFormField(
+                        controller: nameController,
+                        cursorColor: const Color(0xFFF4D58B),
+                        textCapitalization: TextCapitalization.characters,
+                        style: GoogleFonts.rajdhani(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                          fontSize: 16,
+                        ),
+                        decoration: InputDecoration(
+                          //  counterText: '',
+                          isDense: true,
+                          hintText: 'Enter Your Name',
+                          hintStyle: GoogleFonts.rajdhani(color: Colors.white54, fontSize: 15),
+                          prefixIcon: const Icon(Icons.person_outline, color: Color(0xFFF4D58B), size: 22),
+                          prefixIconColor: const Color(0xFFF4D58B),
+                          filled: true,
+                          fillColor: Colors.transparent,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          border: OutlineInputBorder(
+                            borderSide: BorderSide.none,
+                            borderRadius: BorderRadius.circular(6),
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.amber.withValues(alpha: 0.4),
-                              blurRadius: 12,
-                            ),
-                          ],
+                          enabledBorder: OutlineInputBorder(
+                            borderSide: BorderSide.none,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderSide: BorderSide(color: const Color(0xFFF4D58B), width: 1.5),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          errorBorder: OutlineInputBorder(
+                            borderSide: const BorderSide(color: Colors.redAccent, width: 1.2),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          focusedErrorBorder: OutlineInputBorder(
+                            borderSide: const BorderSide(color: Colors.redAccent, width: 1.2),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          errorStyle: GoogleFonts.rajdhani(fontSize: 11),
                         ),
-                        child: const Text(
-                          'CONTINUE',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                            letterSpacing: 1.2,
-                            fontSize: 13,
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Please enter your name';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    /// CONTINUE BUTTON
+                    SizedBox(
+                      width: double.infinity,
+                      child: GestureDetector(
+                        onTap: () {
+                          playTap();
+                          if (formKey.currentState!.validate()) {
+                            Navigator.pop(context);
+                            onContinue(nameController.text);
+                            //     onContinue(nameController.text.trim().toUpperCase());
+                          }
+                        },
+                        child: SizedBox(height: 42,
+                          child: CustomPaint(painter: const _GuestContinuePainter(),
+                            child: Center(child: Text('CONTINUE', style: GoogleFonts.rajdhani(
+                              fontSize: 17, fontWeight: FontWeight.w700,
+                              color: const Color(0xFF62C9BC), letterSpacing: 1.2,
+                            ))),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -717,4 +679,74 @@ class _GameInfoDialog extends StatelessWidget {
       ),
     );
   }
+}
+
+class _GuestPanelPainter extends CustomPainter {
+  const _GuestPanelPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final path = Path()..moveTo(1,h)..lineTo(1,14)..lineTo(14,1)
+      ..lineTo(w-14,1)..lineTo(w-1,14)..lineTo(w-1,h)..close();
+    canvas.drawPath(path, Paint()..shader = const LinearGradient(
+      begin: Alignment.topLeft, end: Alignment.bottomRight,
+      colors: [Color(0xFF173B5D), Color(0xFF07182D)],
+    ).createShader(Offset.zero & size));
+    canvas.drawPath(path, Paint()..color = const Color(0xFFD9B76A)
+      ..style = PaintingStyle.stroke..strokeWidth = 1.5);
+    final accent = Paint()..color = const Color(0xFFF4D58B)..strokeWidth = 2.5;
+    canvas.drawLine(const Offset(1,14), const Offset(14,1), accent);
+    canvas.drawLine(Offset(w-14,1), Offset(w-1,14), accent);
+  }
+  @override
+  bool shouldRepaint(covariant _GuestPanelPainter oldDelegate) => false;
+}
+
+class _GuestHeadingPainter extends CustomPainter {
+  const _GuestHeadingPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final outer = Path()..moveTo(15,1)..lineTo(w-15,1)..lineTo(w-1,h/2)
+      ..lineTo(w-15,h-1)..lineTo(15,h-1)..lineTo(1,h/2)..close();
+    canvas.drawPath(outer, Paint()..shader = const LinearGradient(
+      begin: Alignment.topCenter, end: Alignment.bottomCenter,
+      colors: [Color(0xFF19466B), Color(0xFF061C38)],
+    ).createShader(Offset.zero & size));
+    final border = Paint()..color = const Color(0xFFD9B76A)
+      ..style = PaintingStyle.stroke..strokeWidth = 1.5;
+    canvas.drawPath(outer,border);
+    final inner = Path()..moveTo(17,5)..lineTo(w-17,5)..lineTo(w-6,h/2)
+      ..lineTo(w-17,h-5)..lineTo(17,h-5)..lineTo(6,h/2)..close();
+    canvas.drawPath(inner,border..strokeWidth = 0.6);
+    for(final x in [24.0,w-24]) {
+      final diamond = Path()..moveTo(x,h/2-3)..lineTo(x+3,h/2)
+        ..lineTo(x,h/2+3)..lineTo(x-3,h/2)..close();
+      canvas.drawPath(diamond,Paint()..color = const Color(0xFFD9B76A));
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _GuestHeadingPainter oldDelegate) => false;
+}
+
+class _GuestContinuePainter extends CustomPainter {
+  const _GuestContinuePainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final path = Path()..moveTo(10,1)..lineTo(w-10,1)..lineTo(w-1,10)
+      ..lineTo(w-1,h-10)..lineTo(w-10,h-1)..lineTo(10,h-1)
+      ..lineTo(1,h-10)..lineTo(1,10)..close();
+    canvas.drawPath(path,Paint()..shader = const LinearGradient(
+      begin: Alignment.topLeft,end: Alignment.bottomRight,
+      colors: [Color(0xFF123B40),Color(0xFF0C2933)],
+    ).createShader(Offset.zero & size));
+    canvas.drawPath(path,Paint()..color = const Color(0xFF62C9BC)
+      ..style = PaintingStyle.stroke..strokeWidth = 1.2);
+    final accent = Paint()..color = const Color(0xFF62C9BC)..strokeWidth = 2;
+    canvas.drawLine(const Offset(10,1),const Offset(1,10),accent);
+    canvas.drawLine(Offset(w-10,h-1),Offset(w-1,h-10),accent);
+  }
+  @override
+  bool shouldRepaint(covariant _GuestContinuePainter oldDelegate) => false;
 }

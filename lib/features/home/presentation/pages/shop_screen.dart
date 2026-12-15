@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_images.dart';
-import '../../../login/presentation/widgets/shared_decorations.dart';
 import '../../domain/entities/user_data_entity.dart';
 
 class ShopScreen extends StatelessWidget {
@@ -16,182 +13,49 @@ class ShopScreen extends StatelessWidget {
   const ShopScreen({super.key, required this.userData});
 
   @override
-  Widget build(BuildContext context) {
-  //  final size = MediaQuery.of(context).size;
-    return AdaptiveStatusBar(
-      color: Theme.of(context).colorScheme.surface,
-      child: Container(
-        color: AppTheme.deepNavy,
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          body: Stack(
-            children: [
-
-// C STYLE - TRANSPARENT IBL BACKGROUND
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: Opacity(
-                    opacity: 0.06,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        const double logoSize = 55;
-                        const double horizontalSpacing = 110;
-                        const double verticalSpacing = 90;
-
-                        final int columns =
-                            (constraints.maxWidth / horizontalSpacing).ceil() + 1;
-
-                        final int rows =
-                            (constraints.maxHeight / verticalSpacing).ceil() + 1;
-
-                        return Stack(
-                          clipBehavior: Clip.hardEdge,
-                          children: [
-                            for (int row = 0; row < rows; row++)
-                              for (int col = 0; col < columns; col++)
-                                Positioned(
-                                  left: col * horizontalSpacing +
-                                      (row.isOdd ? horizontalSpacing / 2 : 0),
-                                  top: row * verticalSpacing,
-                                  child: Image.asset(
-                                    AppImages.indianBiddingLeague,
-                                    width: logoSize,
-                                    height: logoSize,
-                                    fit: BoxFit.contain,
-                                  ),
-                                ),
-                          ],
-                        );
-                      },
-                    ),
+  Widget build(BuildContext context) => AdaptiveStatusBar(
+    color: Theme.of(context).colorScheme.surface,
+    child: CustomPaint(
+      painter: _GoldenCircuitPainter(),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(child: Column(children: [
+          SizedBox(height: 54, child: Stack(children: [
+            const Center(child: _ProfileHeading('SHOP', royal: true)),
+            Positioned(top: 2, right: 5, child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => context.pop(),
+              child: const SizedBox(width: 50, height: 50,
+                  child: Icon(Icons.home_outlined, size: 50, color: AppTheme.borderGold)),
+            )),
+          ])),
+          const _ProfileHeading('BUY COINS'),
+          const SizedBox(height: 10),
+          Expanded(child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: 524,
+                  height: 180,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 22,
+                    children: [
+                      Expanded(child: ShopItemCard(price: '10', coins: '500', image: AppImages.coinsIcon, locked: true)),
+                      Expanded(child: ShopItemCard(price: '50', coins: '2,500', image: AppImages.coinsIcon, locked: true)),
+                      Expanded(child: ShopItemCard(price: '99', coins: '10,000', image: AppImages.coinsIcon, locked: true)),
+                    ],
                   ),
                 ),
               ),
-              Column(
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    height: 60,
-                    child: Stack(
-                      children: [
-                        Center(
-                          child: Row(
-                            spacing: 10,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Image.asset(AppImages.goldenStarLine, width: 50),
-                              Container(
-                                width: 200,
-                                height: 36,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xff082F5D),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: AppTheme.borderGold,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: const GoldenTitle(
-                                  title: 'SHOP',
-                                  fontSize: 20,
-                                ),
-                              ),
-                              Transform(
-                                alignment: Alignment.center,
-                                transform: Matrix4.rotationY(math.pi),
-                                child: Image.asset(
-                                  AppImages.goldenStarLine,
-                                  width: 50,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Positioned(
-                          right: 5,
-                          top: 5,
-                          child: GestureDetector(
-                            onTap: () => context.pop(),
-                            child: Image.asset(
-                              AppImages.homeMenuIcon,
-                              width: 50, // A Size
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) => SingleChildScrollView(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: constraints.maxHeight,
-                          ),
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                spacing: 10,
-                                children: [
-                                  Container(
-                                    width: 200,
-                                    height: 40,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      image: DecorationImage(
-                                        image: AssetImage(
-                                          AppImages.titleGoldenFrame,
-                                        ),
-                                        fit: BoxFit.fill,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      'BUY COINS',
-                                      style: GoogleFonts.rajdhani(
-                                        color: AppTheme.borderGold,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 1.5,
-                                      ),
-                                    ),
-                                  ),
-                                  ShopItemCard(
-                                    price: '10',
-                                    coins: '500',
-                                    image: AppImages.coinsIcon,
-                                    locked: true,
-                                  ),
-                                  ShopItemCard(
-                                    price: '50',
-                                    coins: '2,500',
-                                    image: AppImages.coinsIcon,
-                                    locked: true,
-                                  ),
-                                  ShopItemCard(
-                                    price: '99',
-                                    coins: '10,000',
-                                    image: AppImages.coinsIcon,
-                                    locked: true,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+            ),
+          )),
+        ])),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class ShopItemCard extends StatefulWidget {
@@ -256,102 +120,176 @@ class _ShopItemCardState extends State<ShopItemCard>
 
   @override
   Widget build(BuildContext context) {
+    final tier = widget.price == '10' ? 0 : widget.price == '50' ? 1 : 2;
+    final base = const [Color(0xFF30251E), Color(0xFF293746), Color(0xFF40321C)][tier];
+    final accent = const [Color(0xFFCD956C), Color(0xFFC5D1E0), Color(0xFFEAC45E)][tier];
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: _handleTap,
       child: AnimatedBuilder(
         animation: _shakeAnimation,
-        builder: (context, child) {
-          return Transform.translate(
-            offset: Offset(_shakeAnimation.value, 0),
-            child: child,
-          );
-        },
-        child: Container(
-          height: 55,
-          width: 400,
-          decoration: BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage(AppImages.goldenChamberFrame),
-              fit: BoxFit.fill,
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image.asset(widget.image, width: 40, height: 45),
-              SizedBox(
-                width: 100,
-                child: Column(
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
+        builder: (context, child) => Transform.translate(
+            offset: Offset(_shakeAnimation.value, 0), child: child),
+        child: CustomPaint(
+          painter: _HomeTilePainter(base, accent),
+          child: Stack(children: [
+            Positioned.fill(top: 24, bottom: 10, left: 10, right: 10,
+                child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: 130,
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    SizedBox(width: 76, height: 54, child: Stack(
+                      alignment: Alignment.center,
                       children: [
-                        Text(
-                          'Rs. ',
-                          style: GoogleFonts.rajdhani(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          widget.price,
-                          style: GoogleFonts.rajdhani(
-                            color: AppTheme.borderGold,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        for (int i = 0; i <= tier; i++)
+                          Positioned(left: 8.0 + i * 12, bottom: 0,
+                              child: Container(width: 32, height: 13,
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(colors: [Color(0xFF9A6B20), Color(0xFFFFE7A3), Color(0xFFD6A63F)]),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: const Color(0xFFEAC45E)),
+                                ),
+                              )),
+                        const Positioned(top: 0, child: SizedBox(width: 46, height: 46,
+                            child: CustomPaint(painter: _ProfileCoinPainter()))),
                       ],
-                    ),
-                    Image.asset(
-                      AppImages.highlightValue,
-                      width: 80,
-                      height: 10,
-                      fit: BoxFit.fitHeight,
-                    ),
-                  ],
-                ),
-              ),
-              Transform.rotate(
-                angle: 90 * 3.1415926535 / 180,
-                child: Image.asset(AppImages.highlightValue, width: 60),
-              ),
-
-              /// Coins Section
-              SizedBox(
-                width: 100,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      widget.coins,
-                      style: GoogleFonts.rajdhani(
-                        color: AppTheme.borderGold,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      'COINS',
-                      style: GoogleFonts.rajdhani(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (widget.locked)
-                Icon(Icons.lock, color: AppTheme.borderGold, size: 18),
-            ],
-          ),
+                    )),
+                    const SizedBox(height: 8),
+                    Text(widget.coins, style: GoogleFonts.robotoCondensed(color: accent, fontSize: 27, fontWeight: FontWeight.w700)),
+                    Text('COINS', style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 2)),
+                    Divider(color: accent.withValues(alpha: .45), height: 14),
+                    Container(height: 34, width: 120, alignment: Alignment.center,
+                        decoration: BoxDecoration(color: const Color(0xFF07182D), borderRadius: BorderRadius.circular(4), border: Border.all(color: accent)),
+                        child: Text('₹${widget.price}', style: GoogleFonts.robotoCondensed(color: accent, fontSize: 21, fontWeight: FontWeight.w700))),
+                  ]),
+                ))),
+            if (widget.locked) Positioned(top: 7, right: 7,
+                child: Icon(Icons.lock_outline, size: 22, color: accent)),
+          ]),
         ),
       ),
     );
   }
 }
 
+class _GoldenCircuitPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..shader = const LinearGradient(
+      begin: Alignment.topLeft, end: Alignment.bottomRight,
+      colors: [Color(0xFF143551), Color(0xFF040E20)],
+    ).createShader(rect));
+    final line = Paint()..color = const Color(0xFFD9B76A).withValues(alpha: .16)
+      ..style = PaintingStyle.stroke..strokeWidth = .8;
+    final node = Paint()..color = const Color(0xFFD9B76A).withValues(alpha: .30);
+    canvas.save();
+    canvas.clipRect(rect);
+    for (final mirror in [false, true]) {
+      canvas.save();
+      if (mirror) { canvas.translate(size.width, size.height); canvas.rotate(3.141592653589793); }
+      for (int i = 0; i < 8; i++) {
+        final y = size.height * (i + .5) / 8;
+        final x = size.width * (.08 + (i % 4) * .025);
+        final end = size.width * (.23 + (i % 3) * .025);
+        final dy = size.height * .055;
+        canvas.drawPath(Path()..moveTo(0, y)..lineTo(x, y)
+          ..lineTo(x + dy, y + dy)..lineTo(end, y + dy), line);
+        canvas.drawCircle(Offset(end, y + dy), 2, node);
+      }
+      canvas.restore();
+    }
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant _GoldenCircuitPainter oldDelegate) => false;
+}
+
+class _ProfileHeading extends StatelessWidget {
+  final String title;
+  final bool royal;
+  const _ProfileHeading(this.title, {this.royal = false});
+  @override
+  Widget build(BuildContext context) => SizedBox(width: royal ? 280 : 260, height: royal ? 38 : 28,
+      child: CustomPaint(painter: royal ? _InfoTitlePainter() : _HomeBannerPainter(),
+          child: Center(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(title,
+                  style: royal ? GoogleFonts.cinzel(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.borderGold)
+                      : GoogleFonts.orbitron(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.borderGold, letterSpacing: 1)))))));
+}
+
+class _ProfileCoinPainter extends CustomPainter {
+  const _ProfileCoinPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final r = size.shortestSide / 2 - 1;
+    canvas.drawCircle(center, r, Paint()..shader = const LinearGradient(colors: [Color(0xFFFFE7A3), Color(0xFFD6A63F), Color(0xFF9A6B20)]).createShader(Rect.fromCircle(center: center, radius: r)));
+    canvas.drawCircle(center, r, Paint()..color = const Color(0xFFF8D988)..style = PaintingStyle.stroke..strokeWidth = 1);
+    canvas.drawCircle(center, r * .76, Paint()..color = const Color(0xFF936A24)..style = PaintingStyle.stroke..strokeWidth = .8);
+    final text = TextPainter(text: TextSpan(text: 'IBL', style: GoogleFonts.robotoCondensed(fontSize: size.width * .31, fontWeight: FontWeight.w900, color: const Color(0xFF72501B))), textDirection: TextDirection.ltr)..layout();
+    text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
+    text.dispose();
+  }
+  @override
+  bool shouldRepaint(covariant _ProfileCoinPainter oldDelegate) => false;
+}
+
+class _HomeBannerPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final path = Path()..moveTo(24, 2)..lineTo(w-8, 2)..lineTo(w-24, h-2)..lineTo(8, h-2)..close();
+    canvas.drawPath(path, Paint()..color = const Color(0xFF103D60));
+    final p = Paint()..color = const Color(0xFFD9B76A)..style = PaintingStyle.stroke..strokeWidth = 1.5;
+    canvas.drawPath(path, p);
+    canvas.drawLine(const Offset(15, 2), Offset(0, h-2), p..strokeWidth = 2);
+    canvas.drawLine(Offset(w, 2), Offset(w-15, h-2), p);
+  }
+  @override
+  bool shouldRepaint(covariant _HomeBannerPainter oldDelegate) => false;
+}
+
+class _HomeTilePainter extends CustomPainter {
+  final Color base, accent;
+  _HomeTilePainter(this.base, this.accent);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    const c = 10.0;
+    final path = Path()..moveTo(c, 1)..lineTo(w-c, 1)..lineTo(w-1, c)
+      ..lineTo(w-1, h-c)..lineTo(w-c, h-1)..lineTo(c, h-1)..lineTo(1, h-c)..lineTo(1, c)..close();
+    canvas.drawPath(path, Paint()..shader = LinearGradient(begin: Alignment.topLeft,
+        end: Alignment.bottomRight, colors: [base, Color.lerp(base, const Color(0xFF07182D), .45)!])
+        .createShader(Offset.zero & size));
+    final p = Paint()..color = accent..style = PaintingStyle.stroke..strokeWidth = 1.2;
+    canvas.drawPath(path, p);
+    final corners = Path()..moveTo(6, 29)..lineTo(6, 13)..lineTo(13, 6)..lineTo(29, 6)
+      ..moveTo(w-29, h-6)..lineTo(w-13, h-6)..lineTo(w-6, h-13)..lineTo(w-6, h-29);
+    canvas.drawPath(corners, p..strokeWidth = 2);
+  }
+  @override
+  bool shouldRepaint(covariant _HomeTilePainter oldDelegate) => oldDelegate.base != base || oldDelegate.accent != accent;
+}
+
+class _InfoTitlePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final outer = Path()..moveTo(1,h/2)..lineTo(17,1)..lineTo(w-17,1)
+      ..lineTo(w-1,h/2)..lineTo(w-17,h-1)..lineTo(17,h-1)..close();
+    canvas.drawPath(outer, Paint()..shader = const LinearGradient(
+      begin: Alignment.topCenter, end: Alignment.bottomCenter,
+      colors: [Color(0xFF19466B), Color(0xFF061C38)],
+    ).createShader(Offset.zero & size));
+    canvas.drawPath(outer, Paint()..color = AppTheme.borderGold..style = PaintingStyle.stroke..strokeWidth = 1.5);
+    final inner = Path()..moveTo(8,h/2)..lineTo(21,5)..lineTo(w-21,5)
+      ..lineTo(w-8,h/2)..lineTo(w-21,h-5)..lineTo(21,h-5)..close();
+    canvas.drawPath(inner, Paint()..color = AppTheme.borderGold..style = PaintingStyle.stroke..strokeWidth = 0.6);
+    for (final x in [25.0,w-25]) {
+      final y = h/2;
+      canvas.drawPath(Path()..moveTo(x,y-4)..lineTo(x+4,y)..lineTo(x,y+4)
+        ..lineTo(x-4,y)..close(), Paint()..color = AppTheme.borderGold);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _InfoTitlePainter oldDelegate) => false;
+}

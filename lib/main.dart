@@ -31,6 +31,10 @@ Future<void> testVideoAsset() async {
 void main() async {
   // Ensure Flutter binding is initialized before using platform channels
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ]);
   testVideoAsset();
   WakelockPlus.enable();
   if (kDebugMode) {
@@ -57,7 +61,12 @@ void main() async {
   runApp(
     MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => di.sl<UserAuthBloc>()..add(AppStarted())),
+       // BlocProvider(create: (_) => di.sl<UserAuthBloc>()..add(AppStarted())),
+        BlocProvider(
+          lazy: false,
+          create: (_) => di.sl<UserAuthBloc>()
+            ..add(AppStarted()),
+        ),
         BlocProvider.value(
           value: di.sl<HomeBloc>(),
         ),
