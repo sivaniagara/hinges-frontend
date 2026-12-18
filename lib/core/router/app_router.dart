@@ -1,3 +1,4 @@
+import '../../features/login/presentation/pages/introduction_screen.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -71,6 +72,13 @@ final router = GoRouter(
       path: '/',
       builder: (context, state) => const SplashScreen(),
     ),
+
+// NEW INTRODUCTION SCREEN
+    GoRoute(
+      path: '/intro',
+      builder: (context, state) => const IntroductionScreen(),
+    ),
+
     GoRoute(
         path: '/login',
         pageBuilder: (context, state) {

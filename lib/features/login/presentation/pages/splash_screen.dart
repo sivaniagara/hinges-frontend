@@ -1,10 +1,10 @@
-
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import '../bloc/user_auth_bloc.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -18,26 +18,22 @@ class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   bool _timerDone = false;
   bool _navigated = false;
-
   late final AnimationController _animation;
+  static const _splashDuration = Duration(seconds: 5);
 
   @override
   void initState() {
     super.initState();
-
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ]);
-
     _animation = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 5),
+      duration: _splashDuration,
     )..forward();
-
-    Future.delayed(const Duration(seconds: 5), () {
+    Future.delayed(_splashDuration, () {
       if (!mounted) return;
-
       _timerDone = true;
       _navigateIfReady();
     });
@@ -45,16 +41,9 @@ class _SplashScreenState extends State<SplashScreen>
 
   void _navigateIfReady() {
     if (!_timerDone || !mounted || _navigated) return;
-
     final state = context.read<UserAuthBloc>().state;
-
-    // Wait until authentication initialization completes.
-    if (state is AuthInitial || state is AuthLoading) {
-      return;
-    }
-
+    if (state is AuthInitial || state is AuthLoading) return;
     _navigated = true;
-
     if (state is AuthenticatedState) {
       context.go('/loading');
     } else {
@@ -71,15 +60,18 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     const gold = Color(0xFFF4D58B);
-
     return BlocListener<UserAuthBloc, UserAuthState>(
       listener: (context, state) => _navigateIfReady(),
       child: Scaffold(
         backgroundColor: const Color(0xFF061225),
-
-        // H1 - Championship Hexagon Background
-        body: CustomPaint(
-          painter: const _ChampionshipHexagonPainter(),
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment.center,
+              radius: 1.0,
+              colors: [Color(0xFF174268), Color(0xFF061225)],
+            ),
+          ),
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -92,65 +84,64 @@ class _SplashScreenState extends State<SplashScreen>
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-
-                            // L4 - Sapphire Gold IBL Logo
                             Image.asset(
                               'assets/images/png/ibl_logo_l4.png',
                               height: 145,
                             ),
-
                             const SizedBox(height: 8),
-
                             Text(
                               'INDIAN BIDDING LEAGUE',
-                              style: GoogleFonts.cinzel(
+                              style: GoogleFonts.russoOne(
                                 color: gold,
-                                fontSize: 26,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 28,
+                                letterSpacing: 0.6,
                               ),
                             ),
-
                             const SizedBox(height: 5),
-
                             Text(
                               'OWN YOUR DREAM TEAM',
-                              style: GoogleFonts.rajdhani(
-                                color: Colors.white70,
-                                fontSize: 13,
-                                letterSpacing: 3,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-
-                            const SizedBox(height: 18),
-
-                            SizedBox(
-                              width: 220,
-                              height: 5,
-                              child: AnimatedBuilder(
-                                animation: _animation,
-                                builder: (context, child) =>
-                                    ClipRRect(
-                                      borderRadius:
-                                      BorderRadius.circular(3),
-                                      child: LinearProgressIndicator(
-                                        value: _animation.value,
-                                        backgroundColor: Colors.white12,
-                                        color: gold,
-                                      ),
-                                    ),
-                              ),
-                            ),
-
-                            const SizedBox(height: 9),
-
-                            Text(
-                              'LOADING...',
-                              style: GoogleFonts.rajdhani(
+                              style: GoogleFonts.montserrat(
                                 color: Colors.white70,
                                 fontSize: 12,
-                                letterSpacing: 2,
+                                letterSpacing: 3,
                                 fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            // L7 - same hammer painter as the loading screen.
+                            AnimatedBuilder(
+                              animation: _animation,
+                              builder: (context, child) => Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 44,
+                                    height: 44,
+                                    child: CustomPaint(
+                                      painter: _HammerLoaderPainter(_animation.value),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${(_animation.value * 100).round()}%',
+                                    style: GoogleFonts.robotoMono(
+                                      color: gold,
+                                      fontSize: 14,
+                                      height: 1.1,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'LOADING...',
+                              style: GoogleFonts.orbitron(
+                                color: Colors.white70,
+                                fontSize: 11,
+                                letterSpacing: 2,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
@@ -158,14 +149,13 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ),
                   ),
-
                   Text(
                     'POWERED BY HINGES GAMES',
-                    style: GoogleFonts.rajdhani(
+                    style: GoogleFonts.montserrat(
                       color: gold,
-                      fontSize: 12,
+                      fontSize: 11,
                       letterSpacing: 2,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -178,90 +168,42 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-// ======================================================
-// H1 - CHAMPIONSHIP HEXAGON BACKGROUND
-// ======================================================
-
-class _ChampionshipHexagonPainter extends CustomPainter {
-  const _ChampionshipHexagonPainter();
-
+class _HammerLoaderPainter extends CustomPainter {
+  final double progress;
+  const _HammerLoaderPainter(this.progress);
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-
-    // Deep navy championship gradient.
-    final backgroundPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Color(0xFF123451),
-          Color(0xFF061225),
-        ],
-      ).createShader(rect);
-
-    canvas.drawRect(rect, backgroundPaint);
-
-    // Subtle gold hexagonal pattern.
-    final hexagonPaint = Paint()
-      ..color = const Color(0xFFBFA56A).withValues(alpha: 0.055)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.7
-      ..isAntiAlias = true;
-
-    const double radius = 24.0;
-
-    const double horizontalSpacing = radius * 1.5;
-
-    final double verticalSpacing = math.sqrt(3) * radius;
-
-    final int columns =
-        (size.width / horizontalSpacing).ceil() + 1;
-
-    final int rows =
-        (size.height / verticalSpacing).ceil() + 1;
-
     canvas.save();
-    canvas.clipRect(rect);
-
-    for (int column = 0; column <= columns; column++) {
-      for (int row = -1; row <= rows; row++) {
-        final double centerX = column * horizontalSpacing;
-
-        final double centerY =
-            row * verticalSpacing +
-                (column.isOdd ? verticalSpacing / 2 : 0.0);
-
-        final path = Path();
-
-        for (int side = 0; side < 6; side++) {
-          final double angle = math.pi / 3 * side;
-
-          final double x =
-              centerX + radius * math.cos(angle);
-
-          final double y =
-              centerY + radius * math.sin(angle);
-
-          if (side == 0) {
-            path.moveTo(x, y);
-          } else {
-            path.lineTo(x, y);
-          }
-        }
-
-        path.close();
-
-        canvas.drawPath(path, hexagonPaint);
-      }
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(size.shortestSide / 88);
+    const center = Offset.zero;
+    canvas.drawCircle(center, 40, Paint()..color = const Color(0xFF102D49));
+    final ring = Paint()..style = PaintingStyle.stroke..strokeWidth = 6
+      ..strokeCap = StrokeCap.round..color = const Color(0xFF294561);
+    canvas.drawCircle(center, 40, ring);
+    ring.color = const Color(0xFFF4D58B);
+    if (progress > 0) {
+      canvas.drawArc(Rect.fromCircle(center: center, radius: 40), -math.pi / 2,
+          2 * math.pi * progress, false, ring);
     }
-
+    final dots = Paint()..color = const Color(0x80BFA56A);
+    for (var i = 0; i < 48; i++) {
+      final angle = i * 2 * math.pi / 48;
+      canvas.drawCircle(Offset(33 * math.cos(angle), 33 * math.sin(angle)), .8, dots);
+    }
+    canvas.rotate(-math.pi / 4);
+    canvas.scale(0.80); // Approx. 18 px hammer on the 44 px canvas.
+    final hammer = Paint()..shader = const LinearGradient(colors: [
+      Color(0xFFFFF0BC), Color(0xFFDDB44F), Color(0xFF977025)
+    ]).createShader(const Rect.fromLTWH(-22, -24, 44, 48));
+    for (final rect in [const Rect.fromLTWH(-4, -8, 8, 32),
+      const Rect.fromLTWH(-17, -21, 34, 16),
+      const Rect.fromLTWH(-21, -24, 8, 22),
+      const Rect.fromLTWH(13, -24, 8, 22)]) {
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(2)), hammer);
+    }
     canvas.restore();
   }
-
   @override
-  bool shouldRepaint(
-      covariant _ChampionshipHexagonPainter oldDelegate,
-      ) =>
-      false;
+  bool shouldRepaint(covariant _HammerLoaderPainter oldDelegate) => oldDelegate.progress != progress;
 }

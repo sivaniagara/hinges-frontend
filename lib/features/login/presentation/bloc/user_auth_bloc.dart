@@ -20,7 +20,7 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
   final SignUpUseCase signUpUseCase;
   final ForgotPasswordUseCase forgotPasswordUseCase;
   final GoogleSignInUseCase googleSignInUseCase;
-  // final FacebookSignInUseCase facebookSignInUseCase;
+// final FacebookSignInUseCase facebookSignInUseCase;
   final UpdateUserDetailsUseCase updateUserDetailsUseCase;
   final GuestSignInUseCase guestSignInUseCase;
   final RegisterGuestUserUseCase registerGuestUserUseCase;
@@ -33,7 +33,7 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
     required this.signUpUseCase,
     required this.forgotPasswordUseCase,
     required this.googleSignInUseCase,
-    // required this.facebookSignInUseCase,
+// required this.facebookSignInUseCase,
     required this.updateUserDetailsUseCase,
     required this.guestSignInUseCase,
     required this.registerGuestUserUseCase,
@@ -125,7 +125,8 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
           EmailAuthenticated(user: user, isEmailVerified: user.emailVerified),
         );
       } catch (e) {
-        emit(EmailAuthError(e.toString()));
+        debugPrint('Email sign-in error: $e');
+        emit(EmailAuthError('SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER'));
       }
     });
 
@@ -133,7 +134,7 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
       emit(AuthLoading(loading: 'google-signIn'));
 
       try {
-        // No signOut() here anymore — trust the logout flow did disconnect()
+// No signOut() here anymore — trust the logout flow did disconnect()
         final result = await googleSignInUseCase(NoParams());
 
         if (result.isLeft()) {
@@ -144,7 +145,8 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
             emit(EmailSignInState());
             return;
           }
-          emit(EmailAuthError(failure.message));
+          debugPrint("Google sign-in failure: ${failure.message}");
+          emit(EmailAuthError("SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER"));
           return;
         }
 
@@ -154,11 +156,12 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
         final user = userCredential.user;
 
         if (user == null) {
-          emit(EmailAuthError("Google sign-in failed – no user"));
+          debugPrint("Google sign-in failed: no user");
+          emit(EmailAuthError("SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER"));
           return;
         }
 
-        // Your update logic looks fine
+// Your update logic looks fine
         final updateResult = await updateUserDetailsUseCase(
           UpdateUserDetailsParams(
             userId: user.uid,
@@ -175,67 +178,71 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
           final failure = updateResult.swap().getOrElse(
                 () => throw Exception('No failure'),
           );
-          emit(EmailAuthError(failure.message));
+          debugPrint("Google sign-in failure: ${failure.message}");
+          emit(EmailAuthError("SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER"));
           return;
         }
 
         emit(GoogleAuthenticated(user: user));
       } catch (e, stack) {
         debugPrint("Google sign-in error: $e\n$stack");
-        emit(EmailAuthError("Sign-in failed: ${e.toString()}"));
+        emit(EmailAuthError("SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER"));
       }
     });
 
-    // on<FacebookSignInRequested>((event, emit) async {
-    //   emit(AuthLoading(loading: 'facebook-signIn'));
-    //
-    //   try {
-    //     final result = await facebookSignInUseCase(NoParams());
-    //
-    //     if (result.isLeft()) {
-    //       final failure = result.swap().getOrElse(
-    //         () => throw Exception('No failure'),
-    //       );
-    //       emit(EmailAuthError(failure.message));
-    //       return;
-    //     }
-    //
-    //     final userCredential = result.getOrElse(
-    //       () => throw Exception('No credential'),
-    //     );
-    //     final user = userCredential.user;
-    //
-    //     if (user == null) {
-    //       emit(EmailAuthError("Facebook sign-in failed – no user"));
-    //       return;
-    //     }
-    //
-    //     final updateResult = await updateUserDetailsUseCase(
-    //       UpdateUserDetailsParams(
-    //         userId: user.uid,
-    //         userName: user.displayName ?? "User",
-    //         userEmailId: user.email ?? "",
-    //         userMobileNumber: user.phoneNumber ?? "",
-    //         authProvider: 4, // Assuming 4 for Facebook
-    //         profilePath: user.photoURL ?? "",
-    //         createdAt: DateTime.now(),
-    //       ),
-    //     );
-    //
-    //     if (updateResult.isLeft()) {
-    //       final failure = updateResult.swap().getOrElse(
-    //         () => throw Exception('No failure'),
-    //       );
-    //       emit(EmailAuthError(failure.message));
-    //       return;
-    //     }
-    //
-    //     emit(FacebookAuthenticated(user: user));
-    //   } catch (e, stack) {
-    //     debugPrint("Facebook sign-in error: $e\n$stack");
-    //     emit(EmailAuthError("Sign-in failed: ${e.toString()}"));
-    //   }
-    // });
+// on<FacebookSignInRequested>((event, emit) async {
+//   emit(AuthLoading(loading: 'facebook-signIn'));
+//
+//   try {
+//     final result = await facebookSignInUseCase(NoParams());
+//
+//     if (result.isLeft()) {
+//       final failure = result.swap().getOrElse(
+//         () => throw Exception('No failure'),
+//       );
+//       debugPrint("Facebook sign-in failure: ${failure.message}");
+//       emit(EmailAuthError("SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER"));
+//       return;
+//     }
+//
+//     final userCredential = result.getOrElse(
+//       () => throw Exception('No credential'),
+//     );
+//     final user = userCredential.user;
+//
+//     if (user == null) {
+//       debugPrint("Facebook sign-in failed: no user");
+//       emit(EmailAuthError("SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER"));
+//       return;
+//     }
+//
+//     final updateResult = await updateUserDetailsUseCase(
+//       UpdateUserDetailsParams(
+//         userId: user.uid,
+//         userName: user.displayName ?? "User",
+//         userEmailId: user.email ?? "",
+//         userMobileNumber: user.phoneNumber ?? "",
+//         authProvider: 4, // Assuming 4 for Facebook
+//         profilePath: user.photoURL ?? "",
+//         createdAt: DateTime.now(),
+//       ),
+//     );
+//
+//     if (updateResult.isLeft()) {
+//       final failure = updateResult.swap().getOrElse(
+//         () => throw Exception('No failure'),
+//       );
+//       debugPrint("Facebook sign-in failure: ${failure.message}");
+//       emit(EmailAuthError("SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER"));
+//       return;
+//     }
+//
+//     emit(FacebookAuthenticated(user: user));
+//   } catch (e, stack) {
+//     debugPrint("Facebook sign-in error: $e\n$stack");
+//     emit(EmailAuthError("SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER"));
+//   }
+// });
 
     on<SignOutRequested>((event, emit) async {
       try {
@@ -250,7 +257,7 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
 
           if (isGoogle) {
             try {
-              // This is the key line most people miss or put in the wrong place
+// This is the key line most people miss or put in the wrong place
               await googleSignIn
                   .disconnect(); // Revokes app access → forces picker next time
             } catch (e) {
@@ -259,7 +266,7 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
             await googleSignIn.signOut(); // Clears current session
           }
           if (isFacebook) {
-            // await FacebookAuth.instance.logOut();
+// await FacebookAuth.instance.logOut();
           }
 
           await _auth.signOut();
@@ -272,26 +279,36 @@ class UserAuthBloc extends Bloc<UserAuthEvent, UserAuthState> {
 
     on<GuestSignInRequested>((event, emit) async {
       emit(AuthLoading(loading: 'guest-signIn'));
-      final result = await guestSignInUseCase(NoParams());
-      await result.fold(
-            (failure) async => emit(EmailAuthError(failure.message)),
-            (userCredential) async {
-          final user = userCredential.user;
-          if (user != null) {
+      try {
+        final result = await guestSignInUseCase(NoParams());
+        await result.fold(
+              (failure) async {
+            debugPrint('Guest sign-in failure: ${failure.message}');
+            emit(EmailAuthError('SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER'));
+          },
+              (userCredential) async {
+            final user = userCredential.user;
+            if (user == null) {
+              debugPrint('Guest sign-in failed: no user');
+              emit(EmailAuthError('SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER'));
+              return;
+            }
             final updateResult = await registerGuestUserUseCase(
-              RegisterGuestUserParams(
-                userId: user.uid,
-                userName: event.userName,
-              ),
+              RegisterGuestUserParams(userId: user.uid, userName: event.userName),
             );
-
             await updateResult.fold(
-                  (failure) async => emit(EmailAuthError(failure.message)),
+                  (failure) async {
+                debugPrint('Guest registration failure: ${failure.message}');
+                emit(EmailAuthError('SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER'));
+              },
                   (_) async => emit(GuestAuthenticated(user: user)),
             );
-          }
-        },
-      );
+          },
+        );
+      } catch (e, stack) {
+        debugPrint('Guest sign-in error: $e\n$stack');
+        emit(EmailAuthError('SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER'));
+      }
     });
 
     on<ForgotPasswordRequested>((event, emit) async {

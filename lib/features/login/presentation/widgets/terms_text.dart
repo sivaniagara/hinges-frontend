@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -47,88 +46,73 @@ class TermsText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final normalStyle = GoogleFonts.rajdhani(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      color: const Color(0xFFE1E7EF),
+      letterSpacing: 0.3,
+    );
+
+    final linkStyle = normalStyle.copyWith(
+      color: AppTheme.borderGold,
+      decoration: TextDecoration.underline,
+      decorationColor: AppTheme.borderGold,
+    );
+
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 20,
+        ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: ShaderMask(
-            shaderCallback: (bounds) =>
-                const LinearGradient(
-                  colors: [
-                    Color(0xFFFDFFAF),
-                    AppTheme.borderGold,
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ).createShader(bounds),
-            child: RichText(
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              softWrap: false,
-              text: TextSpan(
-                children: [
-                  TextSpan(
-                    text: "By continuing, you agree to our ",
-                    style: GoogleFonts.roboto(
-                      fontSize: 13,
-                      color: AppTheme.borderGold,
+          child: RichText(
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            softWrap: false,
+            text: TextSpan(
+              style: normalStyle,
+              children: [
+                const TextSpan(
+                  text: 'By continuing, you agree to our ',
+                ),
+
+                // TERMS OF SERVICE
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.baseline,
+                  baseline: TextBaseline.alphabetic,
+                  child: GestureDetector(
+                    onTap: () {
+                      _openUrl(
+                        LoginUrls.termsAndConditions,
+                      );
+                    },
+                    child: Text(
+                      'Terms of Service',
+                      style: linkStyle,
                     ),
                   ),
+                ),
 
-                  // TERMS OF SERVICE
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: GestureDetector(
-                      onTap: () {
-                        _openUrl(
-                          LoginUrls.termsAndConditions,
-                        );
-                      },
-                      child: Text(
-                        "Terms of Service",
-                        style: GoogleFonts.roboto(
-                          fontSize: 14,
-                          color: Colors.white,
-                          decoration:
-                          TextDecoration.underline,
-                          decorationColor: Colors.white,
-                        ),
-                      ),
+                const TextSpan(text: ' & '),
+
+                // PRIVACY POLICY
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.baseline,
+                  baseline: TextBaseline.alphabetic,
+                  child: GestureDetector(
+                    onTap: () {
+                      _openUrl(LoginUrls.privacyPolicy);
+                    },
+                    child: Text(
+                      'Privacy Policy',
+                      style: linkStyle,
                     ),
                   ),
+                ),
 
-                  TextSpan(
-                    text: " & ",
-                    style: GoogleFonts.roboto(
-                      fontSize: 14,
-                      color: AppTheme.borderGold,
-                    ),
-                  ),
-
-                  // PRIVACY POLICY
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: GestureDetector(
-                      onTap: () {
-                        _openUrl(LoginUrls.privacyPolicy);
-                      },
-                      child: Text(
-                        "Privacy Policy",
-                        style: GoogleFonts.roboto(
-                          fontSize: 14,
-                          color: Colors.white,
-                          decoration:
-                          TextDecoration.underline,
-                          decorationColor: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const TextSpan(text: "."),
-                ],
-              ),
+                const TextSpan(text: '.'),
+              ],
             ),
           ),
         ),

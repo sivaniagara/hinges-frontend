@@ -1,28 +1,118 @@
+import 'dart:math' as math;
 import 'dart:async';
-import 'package:google_fonts/google_fonts.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/utils/app_images.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class LoadingScreen extends StatefulWidget {
   const LoadingScreen({super.key});
 
   @override
-  State<LoadingScreen> createState() => _LoadingScreenState();
+  State<LoadingScreen> createState() =>
+      _LoadingScreenState();
 }
 
-class _LoadingScreenState extends State<LoadingScreen>
-    with TickerProviderStateMixin {
-  late AnimationController _fadeController;
-  late AnimationController _pulseController;
-  late AnimationController _teamsController;
-
-  late Animation<double> _fade;
-  late Animation<double> _scale;
+class _LoadingScreenState extends State<LoadingScreen> {
+  static const Color gold = Color(0xFFF4D58B);
 
   double _progress = 0.0;
   Timer? _timer;
+
+  // ==========================================
+  // FINALISED FRANCHISE ARRANGEMENT
+  // ==========================================
+
+  static const List<_Franchise> franchises = [
+    // LEFT SIDE
+
+    // L1 - KKR
+    _Franchise(
+      'KKR',
+      'KOLKATA\nKNIGHT ROCKERS',
+      'kkr_logo.png',
+      Color(0xFFA484F0),
+    ),
+
+    // L2 - LSG
+    _Franchise(
+      'LSG',
+      'LUCKNOW\nSUPER GALLANTS',
+      'lsg_logo.png',
+      Color(0xFF59C8F4),
+    ),
+
+    // L3 - CSK (Centre)
+    _Franchise(
+      'CSK',
+      'CHENNAI\nSUPREME KINGS',
+      'csk_logo.png',
+      Color(0xFFF6D13C),
+    ),
+
+    // L4 - GT
+    _Franchise(
+      'GT',
+      'GUJARAT\nTHUNDERS',
+      'gt_logo.png',
+      Color(0xFF9AB5E4),
+    ),
+
+    // L5 - PK
+    _Franchise(
+      'PK',
+      'PUNJAB\nKINETICS',
+      'pk_logo.png',
+      Color(0xFFF080B6),
+    ),
+
+    // RIGHT SIDE
+
+    // R1 - DC
+    _Franchise(
+      'DC',
+      'DELHI\nCOMBATS',
+      'dc_logo.png',
+      Color(0xFF659DFF),
+    ),
+
+    // R2 - RR
+    _Franchise(
+      'RR',
+      'RAJASTHAN\nRANGERS',
+      'rr_logo.png',
+      Color(0xFFA66DF5),
+    ),
+
+    // R3 - MI (Centre)
+    _Franchise(
+      'MI',
+      'MUMBAI\nIGNITES',
+      'mi_logo.png',
+      Color(0xFF2789E8),
+    ),
+
+    // R4 - RCB
+    _Franchise(
+      'RCB',
+      'ROYAL CHAMPIONS\nBENGALURU',
+      'rcb_logo.png',
+      Color(0xFFF34C53),
+    ),
+
+    // R5 - SRH
+    _Franchise(
+      'SRH',
+      'STORMRISERS\nHYDERABAD',
+      'srh_logo.png',
+      Color(0xFFFF983B),
+    ),
+  ];
+
+  // ==========================================
+  // INITIALISATION
+  // ==========================================
 
   @override
   void initState() {
@@ -33,272 +123,324 @@ class _LoadingScreenState extends State<LoadingScreen>
       DeviceOrientation.landscapeRight,
     ]);
 
-    _fadeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-    );
-
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    )..repeat(reverse: true);
-
-    /// Drives the "teams fly in from outside" entrance — each row reads
-    /// its own slice of this single controller (see _TeamRow) so the
-    /// whole roster staggers in one-by-one instead of popping at once.
-    _teamsController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    );
-
-    _fade = CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeIn,
-    );
-
-    _scale = Tween<double>(begin: 0.95, end: 1.0).animate(
-      CurvedAnimation(parent: _fadeController, curve: Curves.easeOut),
-    );
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-
-      _fadeController.forward();
-      _teamsController.forward();
-      _startLoading();
+      if (mounted) {
+        _startLoading();
+      }
     });
   }
 
+  // ==========================================
+  // LOADING ANIMATION
+  // ==========================================
+
   void _startLoading() {
-    _timer = Timer.periodic(const Duration(milliseconds: 8), (timer) {
-      if (_progress < 1.0) {
-        if (!mounted) { timer.cancel(); return; }
-        setState(() => _progress = (_progress + 0.008).clamp(0.0, 1.0).toDouble());
-      } else {
-        _timer?.cancel();
-        if (mounted) context.go('/home');
-      }
-    });
+    _timer = Timer.periodic(
+      const Duration(milliseconds: 24),
+          (timer) {
+        if (!mounted) {
+          timer.cancel();
+          return;
+        }
+
+        if (_progress < 1.0) {
+          setState(() {
+            _progress = (_progress + 0.008)
+                .clamp(0.0, 1.0)
+                .toDouble();
+          });
+        } else {
+          timer.cancel();
+          context.go('/home');
+        }
+      },
+    );
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    _fadeController.dispose();
-    _pulseController.dispose();
-    _teamsController.dispose();
     super.dispose();
   }
+
+  // ==========================================
+  // MAIN SCREEN
+  // ==========================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: CustomPaint(
-        painter: const _ChampionshipHexagonPainter(),
-        child: SafeArea(
-          child: LayoutBuilder(builder: (context, constraints) {
-            return Center(
+      backgroundColor: const Color(0xFF061225),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Plain sapphire background — no scattered artwork.
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment.center,
+                radius: 1.0,
+                colors: [Color(0xFF174268), Color(0xFF061225)],
+              ),
+            ),
+          ),
+
+          SafeArea(
+            child: Center(
               child: FittedBox(
-                fit: BoxFit.scaleDown,
+                fit: BoxFit.contain,
                 child: SizedBox(
-                  width: 760,
-                  height: 340,
-                  child: Row(children: [
-                    const SizedBox(width: 12),
-                    SizedBox(width: 198, child: _TeamColumn(
-                      teams: _leftTeams, pulseController: _pulseController,
-                      entranceController: _teamsController, alignRight: false,
-                    )),
-                    Expanded(child: FadeTransition(
-                      opacity: _fade,
-                      child: ScaleTransition(scale: _scale, child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.asset('assets/images/png/ibl_logo_l4.png', width: 180, height: 170, fit: BoxFit.contain),
-                          const SizedBox(height: 10),
-                          Text('INDIAN BIDDING LEAGUE', style: GoogleFonts.cinzel(fontSize: 15, fontWeight: FontWeight.w800, color: const Color(0xFFF4D58B))),
-                          const SizedBox(height: 18),
-                          _buildGoldenProgressBar(),
-                          const SizedBox(height: 8),
-                          Text('${(_progress * 100).round()}%', style: GoogleFonts.robotoCondensed(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFFF4D58B))),
-                          const SizedBox(height: 6),
-                          Text('CONNECTING TO THE ARENA...', style: GoogleFonts.rajdhani(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
-                        ],
-                      )),
-                    )),
-                    SizedBox(width: 198, child: _TeamColumn(
-                      teams: _rightTeams, pulseController: _pulseController,
-                      entranceController: _teamsController, alignRight: true,
-                    )),
-                    const SizedBox(width: 12),
-                  ]),
+                  width: 900,
+                  height: 400,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(flex: 4, child: _buildFranchiseGroup(franchises.sublist(5, 10), reverse: false)),
+                        Expanded(flex: 3, child: Column(
+                          children: [
+                            Expanded(child: Center(child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: SizedBox(width: 230, child: _buildIBLLogo()),
+                            ))),
+                            const SizedBox(height: 8),
+                            FittedBox(fit: BoxFit.scaleDown, child: _buildLoadingSection()),
+                            const SizedBox(height: 8),
+                          ],
+                        )),
+                        Expanded(flex: 4, child: _buildFranchiseGroup(franchises.sublist(0, 5), reverse: true)),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            );
-          }),
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  /// Team data — logo asset + two-line display name
-  static final List<_TeamData> _leftTeams = [
-    _TeamData(AppImages.miLogo, 'MUMBAI', 'IGNITES'),
-    _TeamData(AppImages.cskLogo, 'CHENNAI', 'SUPREME KINGS'),
-    _TeamData(AppImages.kkrLogo, 'KOLKATA', 'KNIGHT ROCKERS'),
-    _TeamData(AppImages.rcbLogo, 'ROYAL CHAMPIONS', 'BENGALURU'),
-    _TeamData(AppImages.pkLogo, 'PUNJAB', 'KINETICS'),
-  ];
+  // ==========================================
+  // P7 - MIRRORED VERTICAL LINEUP
+  // ==========================================
 
-  static final List<_TeamData> _rightTeams = [
-    _TeamData(AppImages.srhLogo, 'STORMRISERS', 'HYDERABAD'),
-    _TeamData(AppImages.rrLogo, 'RAJASTHAN', 'RANGERS'),
-    _TeamData(AppImages.gtLogo, 'GUJARAT', 'THUNDERS'),
-    _TeamData(AppImages.lsgLogo, 'LUCKNOW', 'SUPER GALLANTS'),
-    _TeamData(AppImages.dcLogo, 'DELHI', 'COMBATS'),
-  ];
-
-  /// 🔥 PREMIUM GOLD PROGRESS BAR (slimmer)
-  Widget _buildGoldenProgressBar() {
-    return Container(
-      width: 228, height: 7,
-      padding: const EdgeInsets.all(1),
-      decoration: BoxDecoration(color: const Color(0xFF07182D), border: Border.all(color: const Color(0xFFD9B76A), width: .8), borderRadius: BorderRadius.circular(3)),
-      child: ClipRRect(borderRadius: BorderRadius.circular(2), child: LinearProgressIndicator(
-        value: _progress, backgroundColor: Colors.transparent,
-        valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFF4D58B)),
-      )),
-    );
-  }
-}
-
-class _TeamData {
-  final String logo;
-  final String line1;
-  final String line2;
-  const _TeamData(this.logo, this.line1, this.line2);
-}
-
-class _TeamColumn extends StatelessWidget {
-  final List<_TeamData> teams;
-  final AnimationController pulseController;
-  final AnimationController entranceController;
-  final bool alignRight;
-  const _TeamColumn({
-    required this.teams,
-    required this.pulseController,
-    required this.entranceController,
-    this.alignRight = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildFranchiseGroup(List<_Franchise> teams, {required bool reverse}) {
     return Column(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      crossAxisAlignment:
-      alignRight ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-      children: teams
-          .asMap()
-          .entries
-          .map((e) => _TeamRow(
-        team: e.value,
-        pulseController: pulseController,
-        entranceController: entranceController,
-        alignRight: alignRight,
-        index: e.key,
-        total: teams.length,
-      ))
-          .toList(),
+      children: [
+        for (final team in teams)
+          Expanded(child: _buildFranchise(team, reverse: reverse)),
+      ],
     );
+  }
+
+  Widget _buildFranchise(_Franchise team, {required bool reverse}) {
+    final logo = Image.asset('assets/images/png/${team.image}',
+        width: 60, height: 60, fit: BoxFit.contain,
+        filterQuality: FilterQuality.high);
+    final details = Expanded(child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: reverse ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: [
+        SizedBox(width: 84, height: 22, child: CustomPaint(
+          painter: _RoyalRibbonPainter(team.color),
+          child: Center(child: Text(team.acronym, style: GoogleFonts.barlowCondensed(
+            color: team.color, fontSize: 17, height: 1, fontWeight: FontWeight.w900,
+          ))),
+        )),
+        const SizedBox(height: 3),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(team.fullName,
+            textAlign: reverse ? TextAlign.right : TextAlign.left,
+            maxLines: 2, style: GoogleFonts.russoOne(color: Colors.white, fontSize: 11, height: 1.1))),
+      ],
+    ));
+    return Row(children: reverse
+        ? [details, const SizedBox(width: 10), logo]
+        : [logo, const SizedBox(width: 10), details]);
+  }
+
+  // ==========================================
+  // CENTRAL IBL LOGO
+  // ==========================================
+
+  Widget _buildIBLLogo() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        // IBL LOGO
+        Image.asset(
+          'assets/images/png/ibl_logo_l4.png',
+          width: 160,
+          height: 160,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+        ),
+
+        const SizedBox(height: 12),
+
+        // MAIN HEADING
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 8,
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'INDIAN BIDDING LEAGUE',
+              maxLines: 1,
+              style: GoogleFonts.russoOne(
+                color: gold,
+                fontSize: 23,
+                shadows: const [
+                  Shadow(
+                    color: Colors.black54,
+                    blurRadius: 5,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 6),
+
+        // SUBTITLE
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 8,
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'OWN YOUR DREAM TEAM',
+              maxLines: 1,
+              style: GoogleFonts.barlowCondensed(
+                color: gold,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 2.5,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ==========================================
+  // LOADING SECTION
+  // ==========================================
+
+  Widget _buildLoadingSection() {
+    return SizedBox(width: 230, child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(width: 44, height: 44, child: CustomPaint(painter: _HammerLoaderPainter(_progress))),
+        const SizedBox(height: 3),
+        Text('${(_progress * 100).round()}%', style: GoogleFonts.robotoMono(
+            color: gold, fontSize: 14, height: 1.1, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        FittedBox(fit: BoxFit.scaleDown, child: Text('CONNECTING TO THE ARENA...',
+            style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 15,
+                fontWeight: FontWeight.w700, letterSpacing: 1))),
+      ],
+    ));
   }
 }
 
-/// F5 Minimal Elite franchise nameplate.
-class _TeamRow extends StatelessWidget {
-  final _TeamData team;
-  final AnimationController pulseController;
-  final AnimationController entranceController;
-  final bool alignRight;
-  final int index;
-  final int total;
-
-  const _TeamRow({
-    required this.team,
-    required this.pulseController,
-    required this.entranceController,
-    this.alignRight = false,
-    this.index = 0,
-    this.total = 1,
-  });
-
+class _HammerLoaderPainter extends CustomPainter {
+  final double progress;
+  const _HammerLoaderPainter(this.progress);
   @override
-  Widget build(BuildContext context) {
-    final accents = alignRight
-        ? const [Color(0xFFE9A15C), Color(0xFFE9A5CC), Color(0xFFA5DDEB), Color(0xFF62C9BC), Color(0xFF84BCE9)]
-        : const [Color(0xFF84BCE9), Color(0xFFEAC45E), Color(0xFFC4A0E9), Color(0xFFE79A9A), Color(0xFFCD956C)];
-    final accent = accents[index];
-    return AnimatedBuilder(
-      animation: Listenable.merge([pulseController, entranceController]),
-      builder: (context, _) {
-        final start = index / total * .65;
-        final end = (start + .45).clamp(0.0, 1.0);
-        final entrance = Curves.easeOutCubic.transform(((entranceController.value - start) / (end - start)).clamp(0.0, 1.0).toDouble());
-        return Opacity(opacity: entrance, child: Transform.translate(
-          offset: Offset((1 - entrance) * (alignRight ? 60 : -60), 0),
-          child: SizedBox(width: 198, height: 54, child: Stack(children: [
-            Positioned.fill(top: 3, bottom: 3, child: DecoratedBox(
-              decoration: BoxDecoration(color: const Color(0xFF102D49), borderRadius: BorderRadius.circular(5)),
-            )),
-            Positioned(left: alignRight ? null : 0, right: alignRight ? 0 : null, top: 3, bottom: 3,
-                child: Container(width: 3, decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(1)))),
-            Positioned(left: alignRight ? 8 : 54, right: alignRight ? 54 : 8, top: 3, bottom: 3,
-                child: Column(mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: alignRight ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-                    children: [
-                      Text(team.line1, maxLines: 1, style: GoogleFonts.rajdhani(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
-                      Text(team.line2, maxLines: 1, style: GoogleFonts.rajdhani(fontSize: 12, fontWeight: FontWeight.w700, color: accent)),
-                    ])),
-            Positioned(left: alignRight ? 3 : 54, right: alignRight ? 54 : 3, bottom: 3,
-                child: Container(height: .8, color: accent.withValues(alpha: .6))),
-            Positioned(left: alignRight ? null : 8, right: alignRight ? 8 : null, top: 8,
-                child: Container(width: 38, height: 38,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF07182D),
-                        border: Border.all(color: accent.withValues(alpha: .15 + .25 * pulseController.value), width: .8)),
-                    padding: const EdgeInsets.all(4), child: Image.asset(team.logo, fit: BoxFit.contain))),
-          ])),
-        ));
-      },
-    );
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    canvas.scale(size.shortestSide / 88);
+    const center = Offset.zero;
+    canvas.drawCircle(center, 40, Paint()..color = const Color(0xFF102D49));
+    final ring = Paint()..style = PaintingStyle.stroke..strokeWidth = 6
+      ..strokeCap = StrokeCap.round..color = const Color(0xFF294561);
+    canvas.drawCircle(center, 40, ring);
+    ring.color = const Color(0xFFF4D58B);
+    if (progress > 0) {
+      canvas.drawArc(Rect.fromCircle(center: center, radius: 40), -math.pi / 2,
+          2 * math.pi * progress, false, ring);
+    }
+    final dots = Paint()..color = const Color(0x80BFA56A);
+    for (var i = 0; i < 48; i++) {
+      final angle = i * 2 * math.pi / 48;
+      canvas.drawCircle(Offset(33 * math.cos(angle), 33 * math.sin(angle)), .8, dots);
+    }
+    canvas.rotate(-math.pi / 4);
+    canvas.scale(0.80); // Approx. 18 px hammer on the 44 px canvas.
+    final hammer = Paint()..shader = const LinearGradient(colors: [
+      Color(0xFFFFF0BC), Color(0xFFDDB44F), Color(0xFF977025)
+    ]).createShader(const Rect.fromLTWH(-22, -24, 44, 48));
+    for (final rect in [const Rect.fromLTWH(-4, -8, 8, 32),
+      const Rect.fromLTWH(-17, -21, 34, 16),
+      const Rect.fromLTWH(-21, -24, 8, 22),
+      const Rect.fromLTWH(13, -24, 8, 22)]) {
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(2)), hammer);
+    }
+    canvas.restore();
   }
+  @override
+  bool shouldRepaint(covariant _HammerLoaderPainter oldDelegate) => oldDelegate.progress != progress;
 }
 
-class _ChampionshipHexagonPainter extends CustomPainter {
-  const _ChampionshipHexagonPainter();
+// ==========================================
+// FRANCHISE DATA MODEL
+// ==========================================
+
+class _Franchise {
+  final String acronym;
+  final String fullName;
+  final String image;
+  final Color color;
+
+  const _Franchise(
+      this.acronym,
+      this.fullName,
+      this.image,
+      this.color,
+      );
+}
+
+// ==========================================
+// F3 - ROYAL RIBBON PAINTER
+// ==========================================
+class _RoyalRibbonPainter extends CustomPainter {
+  final Color color;
+  const _RoyalRibbonPainter(this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..shader = const LinearGradient(
-      begin: Alignment.topLeft, end: Alignment.bottomRight,
-      colors: [Color(0xFF123451), Color(0xFF061225)],
-    ).createShader(rect));
-    final paint = Paint()..color = const Color(0xFFBFA56A).withValues(alpha: .055)
-      ..style = PaintingStyle.stroke..strokeWidth = .7;
+    final w = size.width;
+    final h = size.height;
+    final path = Path()
+      ..moveTo(1.5, 1.5)
+      ..lineTo(w - 1.5, 1.5)
+      ..lineTo(w - 9, h / 2)
+      ..lineTo(w - 1.5, h - 1.5)
+      ..lineTo(1.5, h - 1.5)
+      ..lineTo(9, h / 2)
+      ..close();
     canvas.save();
-    canvas.clipRect(rect);
-    for (int i = 0; i * 36 <= size.width + 24; i++) {
-      for (int j = -1; j * 41.5692 <= size.height + 24; j++) {
-        final x = i * 36.0;
-        final y = j * 41.5692 + (i.isOdd ? 20.7846 : 0.0);
-        final path = Path()..moveTo(x - 24, y)..lineTo(x - 12, y - 20.7846)
-          ..lineTo(x + 12, y - 20.7846)..lineTo(x + 24, y)
-          ..lineTo(x + 12, y + 20.7846)..lineTo(x - 12, y + 20.7846)..close();
-        canvas.drawPath(path, paint);
-      }
-    }
+    canvas.clipRect(Offset.zero & size);
+    canvas.drawPath(path, Paint()..color = const Color(0xFF19466B));
+    canvas.drawPath(path, Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeJoin = StrokeJoin.round);
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _ChampionshipHexagonPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _RoyalRibbonPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
