@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,6 +11,7 @@ class TopUserBar extends StatelessWidget {
   final UserDataEntity? userData;
   final void Function()? onAddTap;
   final GlobalKey? currencyBarKey;
+  final GlobalKey? coinIconKey;
 
   const TopUserBar({
     super.key,
@@ -19,6 +19,7 @@ class TopUserBar extends StatelessWidget {
     required this.userData,
     required this.onAddTap,
     this.currencyBarKey,
+    this.coinIconKey,
   });
 
   @override
@@ -27,8 +28,6 @@ class TopUserBar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         const SizedBox(width: 10),
-
-        // PROFILE
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {
@@ -42,15 +41,13 @@ class TopUserBar extends StatelessWidget {
             name: userData?.userName ?? 'USER',
           ),
         ),
-
         const SizedBox(width: 20),
-
-        // CURRENCY BAR
         KeyedSubtree(
           key: currencyBarKey,
           child: _ChampionshipCurrencyBar(
             value: userData?.coinWon ?? 0,
             onAddTap: onAddTap,
+            coinIconKey: coinIconKey,
           ),
         ),
       ],
@@ -58,23 +55,17 @@ class TopUserBar extends StatelessWidget {
   }
 }
 
-// ================= PROFILE CARD =================
-
 class _ProfileCard extends StatelessWidget {
   final bool loading;
   final String name;
 
-  const _ProfileCard({
-    required this.loading,
-    required this.name,
-  });
+  const _ProfileCard({required this.loading, required this.name});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // GOLD PROFILE ICON
         Container(
           width: 38,
           height: 38,
@@ -83,15 +74,9 @@ class _ProfileCard extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                Color(0xFF174365),
-                Color(0xFF07182D),
-              ],
+              colors: [Color(0xFF174365), Color(0xFF07182D)],
             ),
-            border: Border.all(
-              color: AppTheme.borderGold,
-              width: 1.3,
-            ),
+            border: Border.all(color: AppTheme.borderGold, width: 1.3),
           ),
           child: Icon(
             Icons.person_rounded,
@@ -99,10 +84,7 @@ class _ProfileCard extends StatelessWidget {
             size: 27,
           ),
         ),
-
         const SizedBox(width: 8),
-
-        // USERNAME
         Text(
           loading ? '...' : name.toUpperCase(),
           style: GoogleFonts.rajdhani(
@@ -117,15 +99,15 @@ class _ProfileCard extends StatelessWidget {
   }
 }
 
-// ================= CURRENCY BAR =================
-
 class _ChampionshipCurrencyBar extends StatelessWidget {
   final int value;
   final VoidCallback? onAddTap;
+  final GlobalKey? coinIconKey;
 
   const _ChampionshipCurrencyBar({
     required this.value,
     required this.onAddTap,
+    this.coinIconKey,
   });
 
   @override
@@ -133,25 +115,18 @@ class _ChampionshipCurrencyBar extends StatelessWidget {
     return CustomPaint(
       painter: _CurrencyBorderPainter(),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 9,
-          vertical: 4,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // CUSTOM IBL GOLD COIN
-            const SizedBox(
+            // CS3: exact destination, not the whole currency bar.
+            SizedBox(
+              key: coinIconKey,
               width: 24,
               height: 24,
-              child: CustomPaint(
-                painter: _IBLCoinPainter(),
-              ),
+              child: const CustomPaint(painter: _IBLCoinPainter()),
             ),
-
             const SizedBox(width: 7),
-
-            // AVAILABLE COINS
             Text(
               value.toString(),
               style: GoogleFonts.robotoCondensed(
@@ -161,10 +136,7 @@ class _ChampionshipCurrencyBar extends StatelessWidget {
                 letterSpacing: 0.3,
               ),
             ),
-
             const SizedBox(width: 12),
-
-            // ADD COINS BUTTON
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onAddTap,
@@ -187,16 +159,12 @@ class _ChampionshipCurrencyBar extends StatelessWidget {
   }
 }
 
-// ================= CURRENCY BORDER =================
-
 class _CurrencyBorderPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-
     const cut = 7.0;
-
     final path = Path()
       ..moveTo(cut, 1)
       ..lineTo(w - cut, 1)
@@ -214,13 +182,9 @@ class _CurrencyBorderPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF123B60),
-            Color(0xFF07182D),
-          ],
+          colors: [Color(0xFF123B60), Color(0xFF07182D)],
         ).createShader(Offset.zero & size),
     );
-
     canvas.drawPath(
       path,
       Paint()
@@ -231,32 +195,18 @@ class _CurrencyBorderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(
-      covariant _CurrencyBorderPainter oldDelegate,
-      ) =>
-      false;
+  bool shouldRepaint(covariant _CurrencyBorderPainter oldDelegate) => false;
 }
-
-// ================= CUSTOM IBL COIN =================
 
 class _IBLCoinPainter extends CustomPainter {
   const _IBLCoinPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(
-      size.width / 2,
-      size.height / 2,
-    );
-
+    final center = Offset(size.width / 2, size.height / 2);
     final radius = size.shortestSide / 2 - 1;
+    final rect = Rect.fromCircle(center: center, radius: radius);
 
-    final rect = Rect.fromCircle(
-      center: center,
-      radius: radius,
-    );
-
-    // OUTER METALLIC GOLD
     canvas.drawCircle(
       center,
       radius,
@@ -271,8 +221,6 @@ class _IBLCoinPainter extends CustomPainter {
           ],
         ).createShader(rect),
     );
-
-    // OUTER HIGHLIGHT
     canvas.drawCircle(
       center,
       radius,
@@ -281,8 +229,6 @@ class _IBLCoinPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1,
     );
-
-    // INNER COIN BORDER
     canvas.drawCircle(
       center,
       radius * 0.76,
@@ -291,8 +237,6 @@ class _IBLCoinPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.8,
     );
-
-    // IBL LETTERING
     final textPainter = TextPainter(
       text: TextSpan(
         text: 'IBL',
@@ -304,19 +248,13 @@ class _IBLCoinPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-
     textPainter.paint(
       canvas,
-      Offset(
-        center.dx - textPainter.width / 2,
-        center.dy - textPainter.height / 2,
-      ),
+      Offset(center.dx - textPainter.width / 2,
+          center.dy - textPainter.height / 2),
     );
   }
 
   @override
-  bool shouldRepaint(
-      covariant _IBLCoinPainter oldDelegate,
-      ) =>
-      false;
+  bool shouldRepaint(covariant _IBLCoinPainter oldDelegate) => false;
 }

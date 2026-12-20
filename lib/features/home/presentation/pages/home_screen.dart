@@ -31,6 +31,47 @@ enum AuctionModeEnum {
   megaAuctionPro,
 }
 
+/// Z — each auction mode owns a palette. Reuse this palette in its flow
+/// when those screens are updated; shared navigation remains blue/gold.
+class AuctionModePalette {
+  final Color base;
+  final Color accent;
+  final Color dark;
+
+  const AuctionModePalette(this.base, this.accent, this.dark);
+
+  static const Map<AuctionModeEnum, AuctionModePalette> palettes = {
+    AuctionModeEnum.miniAuctionLite: AuctionModePalette(
+      Color(0xFF481923), Color(0xFFF07878), Color(0xFF210D16),
+    ),
+    AuctionModeEnum.miniAuctionPro: AuctionModePalette(
+      Color(0xFF123F38), Color(0xFF64CBB0), Color(0xFF081E1B),
+    ),
+    AuctionModeEnum.megaAuctionLite: AuctionModePalette(
+      Color(0xFF49351B), Color(0xFFE7B95C), Color(0xFF241A0C),
+    ),
+    AuctionModeEnum.megaAuctionPro: AuctionModePalette(
+      Color(0xFF38234F), Color(0xFFC5A0F0), Color(0xFF1A1029),
+    ),
+  };
+
+  static AuctionModePalette of(AuctionModeEnum mode) => palettes[mode]!;
+}
+
+/// X — canonical Home icons. Shared functions use gold, not arena tint.
+class HomeFunctionalIcons {
+  HomeFunctionalIcons._();
+
+  static const IconData rewards = Icons.ondemand_video_outlined;
+  static const IconData shop = Icons.shopping_bag_outlined;
+  static const IconData settings = Icons.settings_outlined;
+  static const IconData ruleBook = Icons.menu_book_outlined;
+  static const IconData exit = Icons.logout;
+  static const IconData lock = Icons.lock_outline;
+  static const IconData info = Icons.info_outline;
+  static Color get color => AppTheme.borderGold;
+}
+
 class AuctionItem {
   final String image;
   final String route;
@@ -53,9 +94,11 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  /// Marks the CurrencyBar's on-screen position so the coin-burst
-  /// animation knows exactly where to fly the coins to.
-  final GlobalKey _currencyBarKey = GlobalKey();
+  // CS3: anchor the animation to the actual visible icons.
+  final GlobalKey _adRewardsIconKey = GlobalKey();
+  final GlobalKey _coinIconKey = GlobalKey();
+  bool _rewardFlowActive = false;
+  bool _rewardDialogOpen = false;
   final vibrationService = di.sl<IVibrationService>();
 
   @override
@@ -120,82 +163,146 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 Scaffold(
                   backgroundColor: Colors.transparent,
-                  body: Column(
-                    children: [
-                      _buildTopBar(
-                        context: context,
-                        loading: isLoading,
-                        userData: userData,
-                      ),
+                  body: SafeArea(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final narrow = constraints.maxWidth < 680;
+                        final twoColumns = constraints.maxWidth < 480 ||
+                            constraints.maxHeight > constraints.maxWidth;
+                        final compact = constraints.maxHeight < 360 || narrow;
 
-                      Expanded(
-                        child: LayoutBuilder(builder: (context, constraints) {
-                          return Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                            child: Column(
-                              children: [
-                                SizedBox(
-                                  height: 30,
-                                  width: 340,
-                                  child: CustomPaint(
-                                    painter: _HomeBannerPainter(),
-                                    child: Center(child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text('CHOOSE YOUR ARENA', style: GoogleFonts.orbitron(
-                                          color: const Color(0xFFF4D58B), fontSize: 15,
-                                          fontWeight: FontWeight.w700, letterSpacing: 1)),
-                                    )),
-                                  ),
+                        // Preserve the landscape layout on phones. On an
+                        // unusually short or narrow window, allow scrolling
+                        // instead of clipping the content or hit targets.
+                        final minimumHeight = twoColumns
+                            ? 540.0
+                            : (narrow ? 336.0 : 284.0);
+                        final needsScroll =
+                            constraints.maxHeight < minimumHeight;
+                        final height = needsScroll
+                            ? minimumHeight
+                            : constraints.maxHeight;
+
+                        final content = SizedBox(
+                          height: height,
+                          width: constraints.maxWidth,
+                          child: Column(
+                            children: [
+                              _buildTopBar(
+                                context: context,
+                                loading: isLoading,
+                                userData: userData,
+                                compact: compact,
+                                narrow: narrow,
+                              ),
+                              Expanded(
+                                child: _buildArena(
+                                  context, auctionItems,
+                                  compact: compact,
+                                  twoColumns: twoColumns,
+                                  narrow: narrow,
                                 ),
-                                const SizedBox(height: 8),
-                                Expanded(child: Center(child: FractionallySizedBox(
-                                    widthFactor: 0.9,
-                                    heightFactor: 0.9,
-                                    child: Row(
-                                      spacing: 22,
-                                      children: auctionItems.map((item) => Expanded(
-                                        child: AuctionCard(
-                                          image: item.image, locked: item.locked, mode: item.auctionModeEnum,
-                                          onTap: () {
-                                            playSoundFromList(8);
-                                            if (!item.locked && item.route.isNotEmpty) {
-                                              context.push(item.route, extra: item);
-                                            }
-                                          },
+                              ),
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: compact ? 8 : 12,
+                                  vertical: compact ? 2 : 8,
+                                ),
+                                child: LayoutBuilder(
+                                  builder: (context, footerConstraints) {
+                                    final footerIconSize =
+                                    compact ? 44.0 : 50.0;
+                                    // HBL2-B: reserve enough horizontal space
+                                    // for the unchanged side controls.
+                                    double buttonWidth(String label) {
+                                      final painter = TextPainter(
+                                        text: TextSpan(
+                                          text: label,
+                                          style: GoogleFonts.rajdhani(
+                                            color: HomeFunctionalIcons.color,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
-                                      )).toList(),
-                                    )))),
-                              ],
-                            ),
-                          );
-                        }),
-                      ),
+                                        maxLines: 1,
+                                        textDirection: Directionality.of(context),
+                                        textScaler: MediaQuery.textScalerOf(context),
+                                      )..layout();
+                                      final width =
+                                          footerIconSize + 5 + painter.width;
+                                      painter.dispose();
+                                      return width;
+                                    }
 
-                      Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            BottomButton(
-                              icon: AppImages.ruleBookMenuIcon,
-                              title: "RULE BOOK",
-                              onTap: () async {
-                                playSoundFromList(8);
-                                context.push('/ruleBook');
-                              },
-                            ),
-                            BottomButton(
-                              icon: AppImages.exitMenuIcon,
-                              title: "EXIT",
-                              onTap: () {
-                                playSoundFromList(4);
-                                _showExitGameDialog(context);
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                                    final ruleWidth = buttonWidth('RULE BOOK');
+                                    final exitWidth = buttonWidth('EXIT');
+                                    final sideWidth = ruleWidth > exitWidth
+                                        ? ruleWidth
+                                        : exitWidth;
+                                    final brandWidth =
+                                    (footerConstraints.maxWidth -
+                                        2 * (sideWidth + 10))
+                                        .clamp(0.0, 266.0)
+                                        .toDouble();
+
+                                    // Positioned branding contributes no
+                                    // height: original Row sizes the footer.
+                                    return Stack(
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Flexible(
+                                              child: BottomButton(
+                                                icon: AppImages.ruleBookMenuIcon,
+                                                title: "RULE BOOK",
+                                                iconSize: compact ? 44 : 50,
+                                                onTap: () async {
+                                                  playSoundFromList(8);
+                                                  context.push('/ruleBook');
+                                                },
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Flexible(
+                                              child: BottomButton(
+                                                icon: AppImages.exitMenuIcon,
+                                                title: "EXIT",
+                                                iconSize: compact ? 44 : 50,
+                                                onTap: () {
+                                                  playSoundFromList(4);
+                                                  _showExitGameDialog(context);
+                                                },
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (brandWidth > 0)
+                                          Positioned.fill(
+                                            child: IgnorePointer(
+                                              child: Center(
+                                                child: SizedBox(
+                                                  width: brandWidth,
+                                                  child: const _HomeBrand(),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+
+                        return needsScroll
+                            ? SingleChildScrollView(child: content)
+                            : content;
+                      },
+                    ),
                   ),
                 ),
 
@@ -232,131 +339,356 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// ================= REWARDS =================
-  void _onRewardsTap(BuildContext context) {
+  /// ================= AR1 REWARDS =================
+  Future<void> _onRewardsTap(BuildContext context) async {
+    if (_rewardFlowActive || !mounted) return;
     final adBloc = context.read<AdBloc>();
     final homeBloc = context.read<HomeBloc>();
     final homeState = homeBloc.state;
-
     if (homeState is! HomeLoaded) {
+      _showRewardStatus('Something went wrong. Please try again later.');
       return;
     }
 
+    _rewardFlowActive = true;
     final userId = homeState.userData.userId;
 
     if (!adBloc.adService.isRewardedReady) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Ad is still loading, try again in a moment.'),
+      final navigator = Navigator.of(context, rootNavigator: true);
+      final loadingRoute = DialogRoute<void>(
+        context: context,
+        barrierDismissible: false,
+        barrierColor: Colors.black.withValues(alpha: 0.7),
+        builder: (_) => PopScope(
+          canPop: false,
+          child: _rewardPanel(
+            title: 'AD REWARDS',
+            children: [
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: HomeFunctionalIcons.color,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _rewardMessage('Loading advertisement...'),
+            ],
+          ),
         ),
       );
-      // Make sure a load is in flight so it's ready next tap.
-      adBloc.add(LoadRewardedAd());
+
+      bool loaded = false;
+      bool failed = false;
+      try {
+        navigator.push(loadingRoute);
+        // The corrected AdService shares the same pending load future
+        // with the BLoC, so this is not a second SDK request.
+        final load = adBloc.adService.loadRewarded();
+        adBloc.add(LoadRewardedAd());
+        loaded = await load;
+      } catch (error) {
+        failed = true;
+        debugPrint('Reward ad load failed: $error');
+      } finally {
+        if (navigator.mounted && loadingRoute.isActive) {
+          navigator.removeRoute(loadingRoute);
+        }
+      }
+
+      if (!mounted) {
+        _rewardFlowActive = false;
+        return;
+      }
+      if (failed || !loaded || !adBloc.adService.isRewardedReady) {
+        _rewardFlowActive = false;
+        _showRewardStatus(
+          failed
+              ? 'Something went wrong. Please try again later.'
+              : 'No ads available right now. Please try again later.',
+        );
+        return;
+      }
+    }
+
+    if (!mounted || ModalRoute.of(this.context)?.isCurrent == false) {
+      _rewardFlowActive = false;
+      return;
+    }
+    final latestHomeState = homeBloc.state;
+    if (latestHomeState is! HomeLoaded ||
+        latestHomeState.userData.userId != userId ||
+        homeBloc.isClosed ||
+        adBloc.isClosed) {
+      _rewardFlowActive = false;
+      _showRewardStatus('Something went wrong. Please try again later.');
       return;
     }
 
-    adBloc.add(
-      ShowRewardedAd(
-        onRewardEarned: () {
-          // Increase user coins after ad is watched
-          homeBloc.add(IncreaseUserCoins(userId: userId, coins: 200));
+    bool earned = false;
+    bool closed = false;
+    bool animated = false;
 
-          // Fly coins from the middle of the screen into the CurrencyBar.
-          // Guard with `mounted` since this callback fires asynchronously
-          // (after the user finishes watching the ad), so the HomeScreen
-          // could theoretically be gone by the time it runs.
-        },
-        onAdClosed: () {
-          if (!mounted) return;
-          final size = MediaQuery.of(context).size;
-          CoinBurstOverlay.show(
-            context,
-            targetKey: _currencyBarKey,
-            startPosition: Offset(size.width / 1.5, size.height / 1.5),
-            coinAsset: AppImages.coinMenuIcon,
-            coinCount: 12,
-          );
-          // Optional: anything you want to run once the ad is dismissed.
-        },
-      ),
-    );
+    void animateRewardIfReady() {
+      if (!earned || !closed || animated || !mounted) return;
+      if (ModalRoute.of(this.context)?.isCurrent == false) return;
+      animated = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || ModalRoute.of(this.context)?.isCurrent == false) return;
+        // Use the screen size only to retain the existing responsive coin size.
+        final box = this.context.findRenderObject();
+        if (box is! RenderBox || !box.attached || !box.hasSize) return;
+        CoinBurstOverlay.show(
+          this.context,
+          targetKey: _coinIconKey,
+          sourceKey: _adRewardsIconKey,
+          coinAsset: AppImages.coinMenuIcon,
+          coinCount: 12,
+          coinSize: (box.size.shortestSide * 0.085)
+              .clamp(18.0, 36.0).toDouble(),
+          stackFirst: true,
+          stackDuration: const Duration(milliseconds: 500),
+          baseDuration: const Duration(milliseconds: 550),
+          staggerDelay: const Duration(milliseconds: 14),
+          onFlightStarted: () {
+            if (mounted) playRewardCollectionAudio();
+          },
+        );
+      });
+    }
+
+    try {
+      adBloc.add(
+        ShowRewardedAd(
+          onRewardEarned: () {
+            if (earned || homeBloc.isClosed) return;
+            // Existing IBL reward amount and backend event are unchanged.
+            homeBloc.add(IncreaseUserCoins(userId: userId, coins: 200));
+            earned = true;
+            animateRewardIfReady();
+          },
+          onAdClosed: () {
+            closed = true;
+            _rewardFlowActive = false;
+            // An ad close without an earned reward does not play a
+            // coin animation or sound. A late reward callback still works.
+            animateRewardIfReady();
+          },
+        ),
+      );
+    } catch (error) {
+      _rewardFlowActive = false;
+      debugPrint('Reward ad display error: $error');
+      if (mounted) {
+        _showRewardStatus('Something went wrong. Please try again later.');
+      }
+    }
   }
 
-  /// ================= REWARDS DIALOG =================
-  void _showRewardsDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      barrierDismissible: true,
-      barrierColor: Colors.black.withValues(alpha: .7),
-      builder: (dialogContext) => Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: SizedBox(
-            width: 300,
-            child: CustomPaint(
-              painter: _ChampionshipInfoPainter(AppTheme.borderGold),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(width: 240, height: 32,
-                        child: CustomPaint(painter: _InfoTitlePainter(),
-                            child: Center(child: Text('EARN REWARDS',
-                                style: GoogleFonts.cinzel(color: AppTheme.borderGold,
-                                    fontSize: 17, fontWeight: FontWeight.w800))))),
-                    const SizedBox(height: 9),
-                    Container(width: 52, height: 52,
-                        decoration: BoxDecoration(shape: BoxShape.circle,
-                            color: AppTheme.borderGold.withValues(alpha: .06),
-                            border: Border.all(color: AppTheme.borderGold.withValues(alpha: .5))),
-                        child: Icon(Icons.ondemand_video_outlined,
-                            color: AppTheme.borderGold, size: 32)),
-                    const SizedBox(height: 8),
-                    Row(mainAxisSize: MainAxisSize.min, children: [
-                      const SizedBox(width: 28, height: 28,
-                          child: CustomPaint(painter: _ProfileCoinPainter())),
-                      const SizedBox(width: 9),
-                      Text('200 COINS', style: GoogleFonts.robotoCondensed(
-                          color: AppTheme.borderGold, fontSize: 23,
-                          fontWeight: FontWeight.w700)),
-                    ]),
-                    const SizedBox(height: 5),
-                    Text('WATCH AN AD TO CLAIM YOUR REWARD',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.rajdhani(color: Colors.white70,
-                            fontSize: 12, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 9),
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        playTap();
-                        Navigator.pop(dialogContext);
-                        _onRewardsTap(context);
-                      },
-                      child: SizedBox(width: 150, height: 34,
-                          child: CustomPaint(painter: _RewardButtonPainter(),
-                              child: Row(mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(Icons.play_arrow_rounded,
-                                        color: Color(0xFF07182D), size: 22),
-                                    const SizedBox(width: 6),
-                                    Text('WATCH AD', style: GoogleFonts.rajdhani(
-                                        color: const Color(0xFF07182D), fontSize: 16,
-                                        fontWeight: FontWeight.w700)),
-                                  ]))),
+  /// AR1 — same championship container and gold treatment as other dialogs.
+  Widget _rewardPanel({
+    required String title,
+    required List<Widget> children,
+  }) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(
+          width: 330,
+          child: CustomPaint(
+            painter: _ChampionshipInfoPainter(AppTheme.borderGold),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 260,
+                    height: 32,
+                    child: CustomPaint(
+                      painter: _InfoTitlePainter(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  HomeFunctionalIcons.rewards,
+                                  color: HomeFunctionalIcons.color,
+                                  size: 22,
+                                ),
+                                const SizedBox(width: 9),
+                                Text(
+                                  title,
+                                  style: GoogleFonts.cinzel(
+                                    color: AppTheme.borderGold,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 8),
+                  ...children,
+                ],
               ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  Widget _rewardMessage(String message) {
+    return Text(
+      message,
+      textAlign: TextAlign.center,
+      style: GoogleFonts.rajdhani(
+        color: Colors.white,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        height: 1.2,
+      ),
+    );
+  }
+
+  Widget _rewardButton(
+      String label,
+      IconData icon,
+      VoidCallback onTap,
+      ) {
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 150,
+          height: 36,
+          child: CustomPaint(
+            painter: _RewardButtonPainter(),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: const Color(0xFF07182D), size: 20),
+                const SizedBox(width: 7),
+                Text(
+                  label,
+                  style: GoogleFonts.rajdhani(
+                    color: const Color(0xFF07182D),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showRewardStatus(String message) {
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black.withValues(alpha: 0.7),
+      builder: (dialogContext) => _rewardPanel(
+        title: 'AD REWARDS',
+        children: [
+          _rewardMessage(message),
+          const SizedBox(height: 14),
+          _rewardButton('OK', Icons.check_rounded, () {
+            playTap();
+            Navigator.pop(dialogContext);
+          }),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showRewardsDialog(BuildContext context) async {
+    if (_rewardFlowActive || _rewardDialogOpen) return;
+    _rewardDialogOpen = true;
+    bool? watch;
+    try {
+      watch = await showDialog<bool>(
+        context: context,
+        barrierDismissible: true,
+        barrierColor: Colors.black.withValues(alpha: 0.7),
+        builder: (dialogContext) => _rewardPanel(
+          title: 'AD REWARDS',
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(
+                  AppImages.coinMenuIcon,
+                  width: 28,
+                  height: 28,
+                  fit: BoxFit.contain,
+                ),
+                const SizedBox(width: 9),
+                Text(
+                  '200 COINS',
+                  style: GoogleFonts.robotoCondensed(
+                    color: AppTheme.borderGold,
+                    fontSize: 23,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            _rewardMessage('Watch an ad to earn your reward'),
+            const SizedBox(height: 8),
+            _rewardButton('WATCH AD', Icons.play_arrow_rounded, () {
+              playTap();
+              Navigator.pop(dialogContext, true);
+            }),
+            const SizedBox(height: 2),
+            TextButton(
+              onPressed: () {
+                playTap();
+                Navigator.pop(dialogContext, false);
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white70,
+                minimumSize: const Size(100, 32),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                'CANCEL',
+                style: GoogleFonts.rajdhani(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      _rewardDialogOpen = false;
+    }
+    if (watch == true && mounted) {
+      await _onRewardsTap(this.context);
+    }
   }
 
   /// ================= EXIT DIALOG =================
@@ -380,73 +712,321 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// ================= TOP BAR =================
-  Widget _buildTopBar({
-    required BuildContext context,
-    required bool loading,
-    UserDataEntity? userData,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          TopUserBar(
-            loading: loading,
-            userData: userData,
-            currencyBarKey: _currencyBarKey,
-            onAddTap: () {
-              playTap();
-              context.push('/shop');
-            },
-          ),
+  /// AS1 angular sports banner + unchanged equal-size arena cards.
+  Widget _buildArena(
+      BuildContext context,
+      List<AuctionItem> items, {
+        required bool compact,
+        required bool twoColumns,
+        required bool narrow,
+      }) {
+    final gap = compact ? 10.0 : 22.0;
 
-          /// ACTION BUTTONS
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 80,
-                child: TopActionButton(
-                  icon: AppImages.rewardMenuIcon,
-                  title: 'AD REWARDS',
-                  onTap: () {
-                    playSoundFromList(8);
-                    _showRewardsDialog(context);
-                  },
-                  iconSize: 50,
+    Widget card(AuctionItem item) {
+      return AuctionCard(
+        image: item.image,
+        locked: item.locked,
+        mode: item.auctionModeEnum,
+        onTap: () {
+          playSoundFromList(8);
+          if (!item.locked && item.route.isNotEmpty) {
+            context.push(item.route, extra: item);
+          }
+        },
+      );
+    }
+
+    Widget cardRow(List<AuctionItem> rowItems) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < rowItems.length; i++) ...[
+            if (i != 0) SizedBox(width: gap),
+            Expanded(child: card(rowItems[i])),
+          ],
+        ],
+      );
+    }
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        compact ? 12 : 20, compact ? 5 : 14, compact ? 12 : 20, 0,
+      ),
+      child: Column(
+        children: [
+          // CR1-H: wide screens use the unused centre of the header.
+          // Narrow screens reserve the crown's height here, reclaimed
+          // from the existing empty header spacer (see _buildTopBar).
+          SizedBox(
+            height: narrow ? 47 : 30,
+            width: 340,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.topCenter,
+              children: [
+                Positioned(
+                  top: narrow ? 17 : 0,
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: CustomPaint(
+                    painter: const _HomeBannerPainter(),
+                    child: FractionallySizedBox(
+                      widthFactor: .72,
+                      heightFactor: .70,
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'CHOOSE YOUR ARENA',
+                            maxLines: 1,
+                            style: GoogleFonts.orbitron(
+                              color: const Color(0xFFF4D58B),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              SizedBox(
-                width: 80,
-                child: TopActionButton(
-                  icon: AppImages.shopMenuIcon,
-                  title: 'SHOP',
-                  onTap: () {
-                    playSoundFromList(8);
-                    context.push('/shop');
-                  },
-                  iconSize: 50,
+                Positioned(
+                  top: narrow ? 0 : -17,
+                  child: const IgnorePointer(
+                    child: SizedBox(
+                      width: 26,
+                      height: 17,
+                      child: CustomPaint(painter: _ArenaCrownPainter()),
+                    ),
+                  ),
                 ),
+              ],
+            ),
+          ),
+          SizedBox(height: compact ? 5 : 8),
+          Expanded(
+            child: Center(
+              child: FractionallySizedBox(
+                widthFactor: compact ? 1 : .90,
+                heightFactor: compact ? 1 : .90,
+                child: twoColumns
+                    ? Column(
+                  children: [
+                    Expanded(child: cardRow(items.sublist(0, 2))),
+                    SizedBox(height: gap),
+                    Expanded(child: cardRow(items.sublist(2, 4))),
+                  ],
+                )
+                    : cardRow(items),
               ),
-              SizedBox(
-                width: 80,
-                child: TopActionButton(
-                  icon: AppImages.settingsMenuIcon,
-                  title: 'SETTINGS',
-                  onTap: () {
-                    playSoundFromList(8);
-                    context.push('/settings');
-                  },
-                  iconSize: 50,
-                ),
-              ),
-            ],
+            ),
           ),
         ],
       ),
     );
   }
+
+  /// HBL2-B: top user/coins and action icons; brand is in the footer.
+  Widget _buildTopBar({
+    required BuildContext context,
+    required bool loading,
+    required bool compact,
+    required bool narrow,
+    UserDataEntity? userData,
+  }) {
+    final userBar = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: TopUserBar(
+        loading: loading,
+        userData: userData,
+        coinIconKey: _coinIconKey,
+        onAddTap: () {
+          playTap();
+          context.push('/shop');
+        },
+      ),
+    );
+
+    Widget action(String icon, String title, VoidCallback onTap, {GlobalKey? iconKey}) {
+      return Expanded(
+        child: TopActionButton(
+          icon: icon,
+          title: title,
+          onTap: onTap,
+          iconSize: compact ? 38 : 50,
+          iconKey: iconKey,
+        ),
+      );
+    }
+
+    final actions = Row(
+      children: [
+        action(AppImages.rewardMenuIcon, 'AD REWARDS', () {
+          playSoundFromList(8);
+          _showRewardsDialog(context);
+        }, iconKey: _adRewardsIconKey),
+        action(AppImages.shopMenuIcon, 'SHOP', () {
+          playSoundFromList(8);
+          context.push('/shop');
+        }),
+        action(AppImages.settingsMenuIcon, 'SETTINGS', () {
+          playSoundFromList(8);
+          context.push('/settings');
+        }),
+      ],
+    );
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 16),
+      child: narrow
+          ? Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Reclaim 17 px of otherwise empty space for the crown:
+          // 33 spacer + 17 crown = the original 50 px spacer.
+          const SizedBox(height: 33),
+          SizedBox(
+            height: 54,
+            child: Row(
+              children: [
+                Expanded(flex: 5, child: userBar),
+                const SizedBox(width: 8),
+                Expanded(flex: 4, child: actions),
+              ],
+            ),
+          ),
+        ],
+      )
+          : SizedBox(
+        height: compact ? 58 : 68,
+        child: Row(
+          children: [
+            Expanded(flex: 32, child: userBar),
+            const SizedBox(width: 6),
+            // Keep the original centre reservation; branding is below.
+            const Expanded(flex: 36, child: SizedBox.shrink()),
+            const SizedBox(width: 6),
+            Expanded(
+              flex: 32,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 240),
+                  child: actions,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+}
+
+/// HBL2-B — existing IBL brand and DL1 divider, placed in the footer.
+class _HomeBrand extends StatelessWidget {
+  const _HomeBrand();
+
+  @override
+  Widget build(BuildContext context) {
+    const gold = Color(0xFFF4D58B);
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/images/png/ibl_logo_l4.png',
+              width: 58,
+              height: 58,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 200,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'INDIAN BIDDING LEAGUE',
+                      maxLines: 1,
+                      style: GoogleFonts.russoOne(
+                        color: gold,
+                        fontSize: 16,
+                        letterSpacing: .25,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  const SizedBox(
+                    width: 180,
+                    height: 7,
+                    child: CustomPaint(painter: _BrandDividerPainter()),
+                  ),
+                  const SizedBox(height: 3),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'OWN YOUR DREAM TEAM',
+                      maxLines: 1,
+                      style: GoogleFonts.cinzel(
+                        color: gold,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: .8,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BrandDividerPainter extends CustomPainter {
+  const _BrandDividerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final w = size.width;
+    final y = size.height / 2;
+    final line = Paint()
+      ..shader = const LinearGradient(
+        colors: [Color(0x00D9B76A), Color(0xFFF4D58B),
+          Color(0xFFF4D58B), Color(0x00D9B76A)],
+        stops: [0, .40, .60, 1],
+      ).createShader(Offset.zero & size)
+      ..strokeWidth = 1;
+    canvas.drawLine(Offset(0, y), Offset(w / 2 - 15, y), line);
+    canvas.drawLine(Offset(w / 2 + 15, y), Offset(w, y), line);
+    final gold = Paint()..color = const Color(0xFFF4D58B);
+    for (final offset in [-10.0, 0.0, 10.0]) {
+      final x = w / 2 + offset;
+      final r = offset == 0 ? 3.2 : 2.0;
+      canvas.drawPath(Path()
+        ..moveTo(x, y-r)
+        ..lineTo(x+r, y)
+        ..lineTo(x, y+r)
+        ..lineTo(x-r, y)
+        ..close(), gold);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BrandDividerPainter oldDelegate) => false;
 }
 
 /// ================= AUCTION CARD =================
@@ -513,48 +1093,154 @@ class _AuctionCardState extends State<AuctionCard>
   @override
   Widget build(BuildContext context) {
     final index = widget.mode.index;
-    final base = const [Color(0xFF183B60), Color(0xFF123B40), Color(0xFF40321C), Color(0xFF34264C)][index];
-    final accent = const [Color(0xFF84BCE9), Color(0xFF62C9BC), Color(0xFFD3AE59), Color(0xFFC4A0E9)][index];
+    final palette = AuctionModePalette.of(widget.mode);
+    final accent = palette.accent;
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _handleTap,
       child: AnimatedBuilder(
         animation: _shakeAnimation,
-        builder: (context, child) => Transform.translate(offset: Offset(_shakeAnimation.value, 0), child: child),
-        child: CustomPaint(
-          painter: _HomeTilePainter(base, accent),
-          child: Stack(children: [
-            Positioned.fill(top: 8, bottom: 32, left: 7, right: 7,
-              child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: 126,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Container(width: 54, height: 54, decoration: BoxDecoration(
-                      shape: BoxShape.circle, color: accent.withValues(alpha: .08),
-                      border: Border.all(color: accent.withValues(alpha: .65))),
-                      child: Icon(Icons.gavel_rounded, size: 34, color: accent)),
-                  const SizedBox(height: 7),
-                  Text(index < 2 ? 'MINI AUCTION' : 'MEGA AUCTION', maxLines: 1,
-                      style: GoogleFonts.cinzel(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
-                  Text(index.isEven ? 'LITE' : 'PRO', style: GoogleFonts.rajdhani(
-                      color: accent, fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: 2)),
-                  Divider(color: accent.withValues(alpha: .4), height: 5),
-                  Text(index.isEven ? '5 PLAYERS' : '10 PLAYERS', style: GoogleFonts.robotoCondensed(
-                      color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600)),
-                ]),
-              )),
-            ),
-            if (widget.locked) Positioned(top: 7, right: 7, child: Icon(Icons.lock_outline, color: accent, size: 22)),
-            Positioned(bottom: 1, left: 0, right: 0, child: Center(child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                showDialog(context: context, barrierDismissible: true,
-                    barrierColor: Colors.black.withValues(alpha: .7),
-                    builder: (context) => Dialog(backgroundColor: Colors.transparent,
-                        insetPadding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: AuctionInfoDialog(mode: widget.mode)));
-              },
-              child: SizedBox(width: 48, height: 30, child: Icon(Icons.info_outline, color: accent, size: 24)),
-            ))),
-          ]),
+        builder: (context, child) => Transform.translate(
+          offset: Offset(_shakeAnimation.value, 0),
+          child: child,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final short = constraints.maxHeight < 160;
+            const infoHeight = 44.0;
+            final lockSize = short ? 19.0 : 25.0;
+            // An independent top strip and bottom info hit area avoid
+            // collisions between the lock, title and info button.
+            return CustomPaint(
+              painter: _HomeTilePainter(palette),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    top: short ? 18 : 24,
+                    bottom: infoHeight - 4,
+                    left: 5,
+                    right: 5,
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.contain,
+                        child: SizedBox(
+                          width: 126,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: short ? 28 : 46,
+                                height: short ? 28 : 46,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: accent.withValues(alpha: .08),
+                                  border: Border.all(
+                                    color: accent.withValues(alpha: .65),
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.gavel_rounded,
+                                  size: short ? 18 : 30,
+                                  color: accent,
+                                ),
+                              ),
+                              SizedBox(height: short ? 3 : 7),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  index < 2 ? 'MINI AUCTION' : 'MEGA AUCTION',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: GoogleFonts.cinzel(
+                                    color: Colors.white,
+                                    fontSize: short ? 12.5 : 14,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                index.isEven ? 'LITE' : 'PRO',
+                                maxLines: 1,
+                                style: GoogleFonts.rajdhani(
+                                  color: accent,
+                                  fontSize: short ? 20 : 26,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 2,
+                                ),
+                              ),
+                              Divider(
+                                color: accent.withValues(alpha: .4),
+                                height: short ? 3 : 5,
+                              ),
+                              Text(
+                                index.isEven ? '5 PLAYERS' : '10 PLAYERS',
+                                maxLines: 1,
+                                style: GoogleFonts.robotoCondensed(
+                                  color: Colors.white70,
+                                  fontSize: short ? 11 : 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (widget.locked)
+                    Positioned(
+                      top: 5,
+                      right: 7,
+                      child: Icon(
+                        HomeFunctionalIcons.lock,
+                        color: HomeFunctionalIcons.color,
+                        size: lockSize,
+                        semanticLabel: 'Locked arena',
+                      ),
+                    ),
+                  Positioned(
+                    bottom: 1,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          showDialog(
+                            context: context,
+                            barrierDismissible: true,
+                            barrierColor: Colors.black.withValues(alpha: .7),
+                            builder: (context) => Dialog(
+                              backgroundColor: Colors.transparent,
+                              insetPadding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 12,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: AuctionInfoDialog(mode: widget.mode),
+                              ),
+                            ),
+                          );
+                        },
+                        child: SizedBox(
+                          width: 48,
+                          height: infoHeight,
+                          child: Icon(
+                            HomeFunctionalIcons.info,
+                            color: HomeFunctionalIcons.color,
+                            size: short ? 20 : 24,
+                            semanticLabel: 'Auction information',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
@@ -569,9 +1255,9 @@ class LockIcon extends StatelessWidget {
     return CircleAvatar(
       radius: 40,
       backgroundColor: Colors.black54.withValues(alpha: 0.2),
-      child: const Icon(
-        Icons.lock,
-        color: Colors.amber,
+      child: Icon(
+        HomeFunctionalIcons.lock,
+        color: HomeFunctionalIcons.color,
         size: 48,
       ),
     );
@@ -593,7 +1279,7 @@ class InfoIcon extends StatelessWidget {
       onTap: onTap,
       child: CircleAvatar(
         backgroundColor: Colors.black54.withValues(alpha: 0.2),
-        child: Icon(Icons.info_outline, color: AppTheme.borderGold, size: 18),
+        child: Icon(HomeFunctionalIcons.info, color: HomeFunctionalIcons.color, size: 18),
       ),
     );
   }
@@ -605,6 +1291,7 @@ class TopActionButton extends StatelessWidget {
   final String title;
   final double iconSize;
   final VoidCallback? onTap;
+  final GlobalKey? iconKey;
 
   const TopActionButton({
     super.key,
@@ -612,27 +1299,49 @@ class TopActionButton extends StatelessWidget {
     required this.title,
     required this.iconSize,
     this.onTap,
+    this.iconKey,
   });
 
   @override
   Widget build(BuildContext context) {
+    final glyph = title == 'AD REWARDS'
+        ? HomeFunctionalIcons.rewards
+        : title == 'SHOP'
+        ? HomeFunctionalIcons.shop
+        : HomeFunctionalIcons.settings;
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Column(
-        children: [
-          SizedBox(width: iconSize, height: iconSize, child: Icon(
-              title == 'AD REWARDS' ? Icons.ondemand_video_outlined :
-              title == 'SHOP' ? Icons.shopping_bag_outlined : Icons.settings_outlined,
-              size: iconSize * .76, color: AppTheme.borderGold)),
-          Text(
-            title,
-            style: GoogleFonts.rajdhani(
-              color: AppTheme.borderGold,
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-            ),
+      child: SizedBox(
+        width: 80,
+        height: iconSize + 16,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                key: iconKey,
+                width: iconSize,
+                height: iconSize,
+                child: Icon(
+                  glyph,
+                  size: iconSize * .76,
+                  color: HomeFunctionalIcons.color,
+                ),
+              ),
+              Text(
+                title,
+                maxLines: 1,
+                style: GoogleFonts.rajdhani(
+                  color: HomeFunctionalIcons.color,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -643,6 +1352,7 @@ class BottomButton extends StatelessWidget {
   final String icon;
   final String title;
   final double opacity;
+  final double iconSize;
   final void Function()? onTap;
 
   const BottomButton({
@@ -651,28 +1361,42 @@ class BottomButton extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.opacity = 1,
+    this.iconSize = 50,
   });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Row(
-        children: [
-          SizedBox(width: 50, height: 50, child: Icon(
-              title == 'RULE BOOK' ? Icons.menu_book_outlined : Icons.logout,
-              size: 38, color: AppTheme.borderGold)),
-
-          const SizedBox(width: 5),
-          Text(
-            title,
-            style: GoogleFonts.rajdhani(
-              color: AppTheme.borderGold,
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: iconSize,
+              height: iconSize,
+              child: Icon(
+                title == 'RULE BOOK'
+                    ? HomeFunctionalIcons.ruleBook
+                    : HomeFunctionalIcons.exit,
+                size: iconSize * .76,
+                color: HomeFunctionalIcons.color,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 5),
+            Text(
+              title,
+              maxLines: 1,
+              style: GoogleFonts.rajdhani(
+                color: HomeFunctionalIcons.color,
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -709,29 +1433,41 @@ class GameErrorOverlay extends StatelessWidget {
     return Material(
       child: Container(
         color: Colors.black.withValues(alpha: 0.7),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.wifi_off, color: Colors.red, size: 60),
-              const SizedBox(height: 10),
-              Text(
-                "CONNECTION LOST",
-                style: TextStyle(
-                  color: AppTheme.borderGold,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.wifi_off, color: Colors.red, size: 60),
+                    const SizedBox(height: 10),
+                    Text(
+                      "CONNECTION LOST",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppTheme.borderGold,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      message,
+                      style: const TextStyle(color: Colors.white70),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton(
+                      onPressed: onRetry,
+                      child: const Text("RETRY"),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                message,
-                style: const TextStyle(color: Colors.white70),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(onPressed: onRetry, child: const Text("RETRY")),
-            ],
+            ),
           ),
         ),
       ),
@@ -790,32 +1526,180 @@ class _CricketArenaPainter extends CustomPainter {
   bool shouldRepaint(covariant _CricketArenaPainter oldDelegate) => false;
 }
 
+/// AS1 — compact angular sports banner, without projecting wings.
 class _HomeBannerPainter extends CustomPainter {
+  const _HomeBannerPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final path = Path()..moveTo(24, 2)..lineTo(w-8, 2)..lineTo(w-24, h-2)..lineTo(8, h-2)..close();
-    canvas.drawPath(path, Paint()..color = const Color(0xFF103D60));
-    final p = Paint()..color = const Color(0xFFD9B76A)..style = PaintingStyle.stroke..strokeWidth = 1.5;
-    canvas.drawPath(path, p);
-    canvas.drawLine(const Offset(15, 2), Offset(0, h-2), p..strokeWidth = 2);
-    canvas.drawLine(Offset(w, 2), Offset(w-15, h-2), p);
+    if (size.isEmpty) return;
+    canvas.save();
+    // Preserve the existing 340 × 30 reference proportions.
+    canvas.scale(size.width / 340, size.height / 30);
+    const gold = Color(0xFFD9B76A);
+    const brightGold = Color(0xFFF4D58B);
+
+    final plate = Path()
+      ..moveTo(22, 1)
+      ..lineTo(332, 1)
+      ..lineTo(318, 29)
+      ..lineTo(8, 29)
+      ..close();
+
+    canvas.drawPath(
+      plate,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF19466B), Color(0xFF061C38)],
+        ).createShader(const Rect.fromLTWH(8, 1, 324, 28)),
+    );
+    canvas.drawPath(
+      plate,
+      Paint()
+        ..color = gold
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..strokeJoin = StrokeJoin.bevel,
+    );
+
+    // Slim, inset angular rails, not wide decorative wings.
+    final rails = Paint()
+      ..color = gold.withValues(alpha: 0.55)
+      ..strokeWidth = 0.8
+      ..style = PaintingStyle.stroke;
+    canvas.drawPath(
+      Path()
+        ..moveTo(50, 5)
+        ..lineTo(26, 5)
+        ..lineTo(16, 25)
+        ..lineTo(43, 25),
+      rails,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(297, 5)
+        ..lineTo(324, 5)
+        ..lineTo(314, 25)
+        ..lineTo(290, 25),
+      rails,
+    );
+
+    // Two equal diagonal sports marks on either end.
+    final slashPaint = Paint()..color = brightGold;
+    for (final x in [29.0, 37.0, 300.0, 308.0]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(x + 5, 9)
+          ..lineTo(x + 8, 9)
+          ..lineTo(x + 2, 21)
+          ..lineTo(x - 1, 21)
+          ..close(),
+        slashPaint,
+      );
+    }
+    canvas.restore();
   }
+
   @override
   bool shouldRepaint(covariant _HomeBannerPainter oldDelegate) => false;
 }
 
+/// CR1: compact metallic-gold crown above the AS1 banner.
+class _ArenaCrownPainter extends CustomPainter {
+  const _ArenaCrownPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    canvas.save();
+    canvas.scale(size.width / 20, size.height / 14);
+
+    final crown = Path()
+      ..moveTo(1.2, 3.2)
+      ..lineTo(5.5, 6.2)
+      ..lineTo(10, 1)
+      ..lineTo(14.5, 6.2)
+      ..lineTo(18.8, 3.2)
+      ..lineTo(16.2, 11.2)
+      ..lineTo(3.8, 11.2)
+      ..close();
+
+    canvas.drawPath(
+      crown,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFFFFE8A8),
+            Color(0xFFD4AF37),
+            Color(0xFFB1812D),
+          ],
+        ).createShader(const Rect.fromLTWH(0, 0, 20, 14)),
+    );
+    canvas.drawPath(
+      crown,
+      Paint()
+        ..color = const Color(0xFFF4D58B)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.7
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    final highlight = Paint()..color = const Color(0xFFFFE8A8);
+    canvas.drawCircle(const Offset(10, 1), 0.9, highlight);
+    canvas.drawCircle(const Offset(1.3, 3.2), 0.65, highlight);
+    canvas.drawCircle(const Offset(18.7, 3.2), 0.65, highlight);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(3.8, 12, 12.4, 2),
+        const Radius.circular(0.5),
+      ),
+      Paint()..color = const Color(0xFFF4D58B),
+    );
+    // A miniature, contrasting auction gavel on the gold face.
+    canvas.save();
+    canvas.translate(10, 8.0);
+    canvas.rotate(-0.60);
+    final gavelInk = Paint()..color = const Color(0xFF082F5D);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-2.6, -1.9, 5.2, 1.8),
+        const Radius.circular(0.35),
+      ),
+      gavelInk,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-0.55, -0.2, 1.1, 3.3),
+        const Radius.circular(0.35),
+      ),
+      gavelInk,
+    );
+    canvas.restore();
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _ArenaCrownPainter oldDelegate) => false;
+}
+
 class _HomeTilePainter extends CustomPainter {
-  final Color base, accent;
-  _HomeTilePainter(this.base, this.accent);
+  final AuctionModePalette palette;
+  const _HomeTilePainter(this.palette);
+  Color get base => palette.base;
+  Color get accent => palette.accent;
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
+    if (w < 2 || h < 2) return;
     const c = 10.0;
     final path = Path()..moveTo(c, 1)..lineTo(w-c, 1)..lineTo(w-1, c)
       ..lineTo(w-1, h-c)..lineTo(w-c, h-1)..lineTo(c, h-1)..lineTo(1, h-c)..lineTo(1, c)..close();
     canvas.drawPath(path, Paint()..shader = LinearGradient(begin: Alignment.topLeft,
-        end: Alignment.bottomRight, colors: [base, Color.lerp(base, const Color(0xFF07182D), .45)!])
+        end: Alignment.bottomRight, colors: [base, palette.dark])
         .createShader(Offset.zero & size));
     final p = Paint()..color = accent..style = PaintingStyle.stroke..strokeWidth = 1.2;
     canvas.drawPath(path, p);
@@ -824,26 +1708,9 @@ class _HomeTilePainter extends CustomPainter {
     canvas.drawPath(corners, p..strokeWidth = 2);
   }
   @override
-  bool shouldRepaint(covariant _HomeTilePainter oldDelegate) => oldDelegate.base != base || oldDelegate.accent != accent;
+  bool shouldRepaint(covariant _HomeTilePainter oldDelegate) => oldDelegate.palette != palette;
 }
 
-
-class _ProfileCoinPainter extends CustomPainter {
-  const _ProfileCoinPainter();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final r = size.shortestSide / 2 - 1;
-    canvas.drawCircle(center, r, Paint()..shader = const LinearGradient(colors: [Color(0xFFFFE7A3), Color(0xFFD6A63F), Color(0xFF9A6B20)]).createShader(Rect.fromCircle(center: center, radius: r)));
-    canvas.drawCircle(center, r, Paint()..color = const Color(0xFFF8D988)..style = PaintingStyle.stroke..strokeWidth = 1);
-    canvas.drawCircle(center, r * .76, Paint()..color = const Color(0xFF936A24)..style = PaintingStyle.stroke..strokeWidth = .8);
-    final text = TextPainter(text: TextSpan(text: 'IBL', style: GoogleFonts.robotoCondensed(fontSize: size.width * .31, fontWeight: FontWeight.w900, color: const Color(0xFF72501B))), textDirection: TextDirection.ltr)..layout();
-    text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
-    text.dispose();
-  }
-  @override
-  bool shouldRepaint(covariant _ProfileCoinPainter oldDelegate) => false;
-}
 
 class _ChampionshipInfoPainter extends CustomPainter {
   final Color accent;

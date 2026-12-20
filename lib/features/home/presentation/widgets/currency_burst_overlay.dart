@@ -1,38 +1,11 @@
-import 'dart:math';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-/// ================= COIN BURST OVERLAY =================
-///
-/// Fires a burst of coin icons that fly from [startPosition] (or the
-/// widget behind [sourceKey]) to the widget behind [targetKey] — e.g.
-/// the CurrencyBar in TopUserBar — using an arced "toss" trajectory
-/// with a shrink + fade "absorb" finish.
-///
-/// Usage:
-/// ```dart
-/// CoinBurstOverlay.show(
-///   context,
-///   targetKey: currencyBarKey,
-///   startPosition: Offset(size.width / 2, size.height / 2),
-///   coinCount: 10,
-///   coinAsset: AppImages.coinMenuIcon,
-///   onCoinLanded: () {
-///     // e.g. trigger a little bounce/scale pulse on the coin count text
-///   },
-/// );
-/// ```
+/// Existing burst API, with an optional CS3 stack-first animation.
 class CoinBurstOverlay {
   CoinBurstOverlay._();
 
-  /// Shows the coin burst animation.
-  ///
-  /// Provide either [startPosition] OR [sourceKey] (one of them is
-  /// required) as the origin of the coins, and [targetKey] as the
-  /// widget the coins should fly into (its center is used).
-  ///
-  /// [onCoinLanded] is called once per coin exactly when it reaches
-  /// the target (use it to "bump" the coin counter / play a sound).
-  /// [onComplete] is called once, after the *last* coin finishes.
   static void show(
       BuildContext context, {
         required GlobalKey targetKey,
@@ -45,120 +18,231 @@ class CoinBurstOverlay {
         double coinSize = 26,
         VoidCallback? onCoinLanded,
         VoidCallback? onComplete,
+        bool stackFirst = false,
+        Duration stackDuration = const Duration(milliseconds: 500),
+        VoidCallback? onFlightStarted,
       }) {
-    assert(
-    startPosition != null || sourceKey != null,
-    'Provide either startPosition or sourceKey',
-    );
+    assert(startPosition != null || sourceKey != null);
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    final overlayBox = overlay?.context.findRenderObject();
+    final targetBox = targetKey.currentContext?.findRenderObject();
 
-    final overlay = Overlay.of(context, rootOverlay: true);
-
-    final targetBox =
-    targetKey.currentContext?.findRenderObject() as RenderBox?;
-    if (targetBox == null || !targetBox.attached) return;
-    final targetCenter = targetBox.localToGlobal(
-      targetBox.size.center(Offset.zero),
-    );
-
-    Offset origin;
-    if (startPosition != null) {
-      origin = startPosition;
-    } else {
-      final sourceBox =
-      sourceKey!.currentContext?.findRenderObject() as RenderBox?;
-      if (sourceBox == null || !sourceBox.attached) return;
-      origin = sourceBox.localToGlobal(sourceBox.size.center(Offset.zero));
+    if (overlay == null ||
+        overlayBox is! RenderBox ||
+        targetBox is! RenderBox ||
+        !overlayBox.attached ||
+        !targetBox.attached ||
+        !overlayBox.hasSize ||
+        !targetBox.hasSize ||
+        coinCount <= 0) {
+      onComplete?.call();
+      return;
     }
 
-    late OverlayEntry entry;
-    int completedCoins = 0;
-
-    entry = OverlayEntry(
-      builder: (context) {
-        return Stack(
-          children: List.generate(coinCount, (index) {
-            // Small random spread so coins don't all overlap perfectly.
-            final rand = Random(index * 997 + index);
-            final spread = Offset(
-              (rand.nextDouble() - 0.5) * 60,
-              (rand.nextDouble() - 0.5) * 30,
-            );
-            final arcHeight = 90 + rand.nextDouble() * 60;
-            final delay = staggerDelay * index;
-            final duration = baseDuration +
-                Duration(milliseconds: rand.nextInt(150));
-
-            return _FlyingCoin(
-              start: origin + spread,
-              end: targetCenter,
-              arcHeight: arcHeight,
-              delay: delay,
-              duration: duration,
-              size: coinSize,
-              asset: coinAsset,
-              onLanded: () {
-                onCoinLanded?.call();
-                completedCoins++;
-                if (completedCoins == coinCount) {
-                  onComplete?.call();
-                  entry.remove();
-                }
-              },
-            );
-          }),
-        );
-      },
+    final target = overlayBox.globalToLocal(
+      targetBox.localToGlobal(targetBox.size.center(Offset.zero)),
     );
 
+    Offset globalOrigin;
+    if (startPosition != null) {
+      globalOrigin = startPosition;
+    } else {
+      final sourceBox = sourceKey?.currentContext?.findRenderObject();
+      if (sourceBox is! RenderBox ||
+          !sourceBox.attached ||
+          !sourceBox.hasSize) {
+        onComplete?.call();
+        return;
+      }
+      globalOrigin = sourceBox.localToGlobal(
+        sourceBox.size.center(Offset.zero),
+      );
+    }
+    final origin = overlayBox.globalToLocal(globalOrigin);
+    final effectiveSize = math.min(
+      math.max(coinSize, 1.0),
+      overlayBox.size.shortestSide * 0.13,
+    );
+
+    late OverlayEntry entry;
+    bool removed = false;
+    void finish() {
+      if (removed) return;
+      removed = true;
+      entry.remove();
+      entry.dispose();
+      onComplete?.call();
+    }
+
+    entry = OverlayEntry(
+      builder: (_) => Positioned.fill(
+        child: IgnorePointer(
+          child: _CoinAnimation(
+            origin: origin,
+            target: target,
+            screenSize: overlayBox.size,
+            count: coinCount,
+            coinSize: effectiveSize,
+            asset: coinAsset,
+            baseDuration: baseDuration,
+            staggerDelay: staggerDelay,
+            stackDuration: stackFirst ? stackDuration : Duration.zero,
+            stackFirst: stackFirst,
+            onFlightStarted: onFlightStarted,
+            onCoinLanded: onCoinLanded,
+            onComplete: finish,
+          ),
+        ),
+      ),
+    );
     overlay.insert(entry);
   }
 }
 
-/// ================= SINGLE FLYING COIN =================
-class _FlyingCoin extends StatefulWidget {
-  final Offset start;
-  final Offset end;
-  final double arcHeight;
-  final Duration delay;
-  final Duration duration;
-  final double size;
+class _CoinAnimation extends StatefulWidget {
+  final Offset origin;
+  final Offset target;
+  final Size screenSize;
+  final int count;
+  final double coinSize;
   final String asset;
-  final VoidCallback onLanded;
+  final Duration baseDuration;
+  final Duration staggerDelay;
+  final Duration stackDuration;
+  final bool stackFirst;
+  final VoidCallback? onFlightStarted;
+  final VoidCallback? onCoinLanded;
+  final VoidCallback onComplete;
 
-  const _FlyingCoin({
-    required this.start,
-    required this.end,
-    required this.arcHeight,
-    required this.delay,
-    required this.duration,
-    required this.size,
+  const _CoinAnimation({
+    required this.origin,
+    required this.target,
+    required this.screenSize,
+    required this.count,
+    required this.coinSize,
     required this.asset,
-    required this.onLanded,
+    required this.baseDuration,
+    required this.staggerDelay,
+    required this.stackDuration,
+    required this.stackFirst,
+    required this.onFlightStarted,
+    required this.onCoinLanded,
+    required this.onComplete,
   });
 
   @override
-  State<_FlyingCoin> createState() => _FlyingCoinState();
+  State<_CoinAnimation> createState() => _CoinAnimationState();
 }
 
-class _FlyingCoinState extends State<_FlyingCoin>
+class _CoinAnimationState extends State<_CoinAnimation>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _progress;
-  bool _started = false;
+  late final List<_CoinMotion> _motions;
+  late final List<bool> _landed;
+  late final double _stackMs;
+  late final double _totalMs;
+  bool _flightStarted = false;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: widget.duration);
-    _progress = CurvedAnimation(parent: _controller, curve: Curves.easeInCubic);
+    _stackMs = math.max(0, widget.stackDuration.inMilliseconds).toDouble();
+    final step = math.max(0, widget.staggerDelay.inMilliseconds);
+    final flyMs = math.max(1, widget.baseDuration.inMilliseconds);
+    _landed = List.filled(widget.count, false);
 
-    Future.delayed(widget.delay, () {
-      if (!mounted) return;
-      setState(() => _started = true);
-      _controller.forward().then((_) {
-        if (mounted) widget.onLanded();
-      });
+    final half = widget.coinSize / 2;
+    final availableBelow = math.max(
+      0.0, widget.screenSize.height - half - widget.origin.dy,
+    );
+    final availableAbove = math.max(0.0, widget.origin.dy - half);
+    final stackDirection = availableBelow >= availableAbove ? 1.0 : -1.0;
+    final stackRoom = math.max(availableAbove, availableBelow);
+    final stackSpacing = math.min(
+      math.min(widget.coinSize * 0.12,
+          widget.screenSize.height * 0.12 / widget.count),
+      stackRoom / math.max(1, widget.count - 1),
+    );
+
+    _motions = List.generate(widget.count, (i) {
+      final random = math.Random(i * 998);
+      final spread = Offset(
+        (random.nextDouble() - 0.5) * widget.coinSize * 2,
+        (random.nextDouble() - 0.5) * widget.coinSize,
+      );
+      final stackOffset = Offset(
+        0,
+        (widget.count - 1 - i) * stackSpacing * stackDirection,
+      );
+      final start = widget.origin +
+          (widget.stackFirst ? stackOffset : spread);
+      var arc = math.min(
+        widget.screenSize.height * 0.25,
+        widget.coinSize * (2.5 + random.nextDouble()),
+      );
+
+      // Positive arc goes upward. When the header is near the top,
+      // bend the path downward instead, keeping it inside the overlay.
+      if (widget.stackFirst) {
+        final above = math.max(
+          0.0, math.min(start.dy, widget.target.dy) - half,
+        );
+        final below = math.max(
+          0.0,
+          widget.screenSize.height -
+              math.max(start.dy, widget.target.dy) - half,
+        );
+        if (above < arc && below > above) {
+          arc = -math.min(arc, below);
+        } else {
+          arc = math.min(arc, above);
+        }
+      }
+      return _CoinMotion(
+        start: start,
+        arc: arc,
+        delayMs: _stackMs +
+            (widget.stackFirst ? widget.count - 1 - i : i) * step,
+        flightMs: (flyMs + (widget.stackFirst ? 0 : random.nextInt(150)))
+            .toDouble(),
+      );
     });
+
+    _totalMs = _motions
+        .map((m) => m.delayMs + m.flightMs)
+        .reduce((a, b) => math.max(a, b));
+    _controller = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: _totalMs.ceil()),
+    )
+      ..addListener(_updateCallbacks)
+      ..addStatusListener(_onStatus);
+
+    _controller.forward();
+  }
+
+  void _updateCallbacks() {
+    final elapsed = _controller.value * _totalMs;
+    if (!_flightStarted && elapsed >= _stackMs) {
+      _flightStarted = true;
+      widget.onFlightStarted?.call();
+    }
+    for (var i = 0; i < _motions.length; i++) {
+      final motion = _motions[i];
+      if (!_landed[i] && elapsed >= motion.delayMs + motion.flightMs) {
+        _landed[i] = true;
+        widget.onCoinLanded?.call();
+      }
+    }
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      _updateCallbacks();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onComplete();
+      });
+    }
   }
 
   @override
@@ -169,46 +253,90 @@ class _FlyingCoinState extends State<_FlyingCoin>
 
   @override
   Widget build(BuildContext context) {
-    if (!_started) return const SizedBox.shrink();
-
     return AnimatedBuilder(
-      animation: _progress,
-      builder: (context, child) {
-        final t = _progress.value;
-
-        // Linear interpolation toward the target...
-        final dx = widget.start.dx + (widget.end.dx - widget.start.dx) * t;
-        final dy = widget.start.dy + (widget.end.dy - widget.start.dy) * t;
-
-        // ...plus an upward arc bump (toss-then-drop feel).
-        final arc = -widget.arcHeight * sin(pi * t);
-
-        // Pop in quickly, then shrink as it gets "absorbed" near the end.
-        final scale = t < 0.15
-            ? (0.4 + (t / 0.15) * 0.8) // 0.4 -> 1.2 pop
-            : t < 0.8
-            ? 1.2 - ((t - 0.15) / 0.65) * 0.3 // settle to 0.9
-            : 0.9 - ((t - 0.8) / 0.2) * 0.7; // shrink to 0.2 near landing
-
-        // Fade out only in the last stretch, right as it's absorbed.
-        final opacity = t < 0.85 ? 1.0 : (1 - (t - 0.85) / 0.15).clamp(0.0, 1.0);
-
-        return Positioned(
-          left: dx - widget.size / 2,
-          top: dy + arc - widget.size / 2,
-          child: Opacity(
-            opacity: opacity,
-            child: Transform.scale(
-              scale: scale,
-              child: Image.asset(
-                widget.asset,
-                width: widget.size,
-                height: widget.size,
-              ),
-            ),
-          ),
+      animation: _controller,
+      child: Image.asset(
+        widget.asset,
+        width: widget.coinSize,
+        height: widget.coinSize,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+      ),
+      builder: (context, coin) {
+        final elapsed = _controller.value * _totalMs;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (int i = 0; i < _motions.length; i++)
+              _buildCoin(i, elapsed, coin!),
+          ],
         );
       },
     );
   }
+
+  Widget _buildCoin(int i, double elapsed, Widget coin) {
+    final motion = _motions[i];
+    if (elapsed >= motion.delayMs + motion.flightMs) {
+      return const SizedBox.shrink();
+    }
+
+    Offset position;
+    double scale;
+    double opacity;
+    if (elapsed < motion.delayMs) {
+      if (!widget.stackFirst) return const SizedBox.shrink();
+
+      final fallDuration = math.min(160.0, _stackMs);
+      final dropStart = (widget.count <= 1
+          ? 0.0
+          : i / (widget.count - 1)) *
+          math.max(0.0, _stackMs - fallDuration);
+      if (elapsed < dropStart) return const SizedBox.shrink();
+      final t = ((elapsed - dropStart) / math.max(1.0, fallDuration))
+          .clamp(0.0, 1.0).toDouble();
+
+      // Each coin emerges from the actual AD REWARDS icon, then
+      // settles into its stack position (no off-screen drop).
+      position = Offset.lerp(
+        widget.origin,
+        motion.start,
+        Curves.easeOutCubic.transform(t),
+      )!;
+      scale = 0.9 + 0.1 * t;
+      opacity = math.min(1.0, t * 4);
+    } else {
+      final raw = ((elapsed - motion.delayMs) / motion.flightMs)
+          .clamp(0.0, 1.0).toDouble();
+      final t = Curves.easeInOutCubic.transform(raw);
+      position = Offset.lerp(motion.start, widget.target, t)! -
+          Offset(0, motion.arc * math.sin(math.pi * t));
+      scale = widget.stackFirst
+          ? 1.0 - 0.78 * t
+          : (raw < 0.15 ? 0.4 + raw / 0.15 * 0.8 : 1.2 - t);
+      opacity = ((1 - raw) / 0.15).clamp(0.0, 1.0).toDouble();
+    }
+    return Positioned(
+      left: position.dx - widget.coinSize / 2,
+      top: position.dy - widget.coinSize / 2,
+      child: Opacity(
+        opacity: opacity,
+        child: Transform.scale(scale: scale, child: coin),
+      ),
+    );
+  }
+}
+
+class _CoinMotion {
+  final Offset start;
+  final double arc;
+  final double delayMs;
+  final double flightMs;
+
+  const _CoinMotion({
+    required this.start,
+    required this.arc,
+    required this.delayMs,
+    required this.flightMs,
+  });
 }

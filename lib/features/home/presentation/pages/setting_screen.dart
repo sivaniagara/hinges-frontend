@@ -6,6 +6,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
 import '../../../../core/theme/app_theme.dart';
+import 'package:hinges_frontend/features/home/presentation/pages/home_screen.dart'
+    show HomeFunctionalIcons;
 import '../../../../core/utils/so_loud.dart';
 import '../../domain/entities/user_data_entity.dart';
 
@@ -74,18 +76,74 @@ class _SettingScreenState extends State<SettingScreen> {
           backgroundColor: Colors.transparent,
           body: SafeArea(
             child: Column(children: [
-              SizedBox(height: 54, child: Stack(children: [
-                Center(child: SizedBox(width: 280, height: 38,
-                    child: CustomPaint(painter: _InfoTitlePainter(),
-                        child: Center(child: Text('SETTINGS', style: GoogleFonts.cinzel(
-                            color: AppTheme.borderGold, fontSize: 18, fontWeight: FontWeight.w800,
-                            letterSpacing: 1.2)))))),
-                Positioned(top: 2, right: 5, child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => context.pop(),
-                    child: SizedBox(width: 50, height: 50,
-                        child: Icon(Icons.home_outlined, size: 50, color: AppTheme.borderGold)))),
-              ])),
+              // X/Y — exact Home Settings icon; balanced header slots.
+              SizedBox(
+                height: 54,
+                child: Row(
+                  children: [
+                    const SizedBox(width: 55),
+                    Expanded(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 280),
+                          child: SizedBox(
+                            width: double.infinity,
+                            height: 38,
+                            child: CustomPaint(
+                              painter: _InfoTitlePainter(),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 32, vertical: 4),
+                                child: Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(HomeFunctionalIcons.settings,
+                                            size: 24,
+                                            color: HomeFunctionalIcons.color),
+                                        const SizedBox(width: 7),
+                                        Text(
+                                          'SETTINGS',
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: GoogleFonts.cinzel(
+                                            color: AppTheme.borderGold,
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 1.2,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 55,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 5),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => context.pop(),
+                          child: SizedBox(
+                            width: 50,
+                            height: 50,
+                            child: Icon(Icons.home_outlined, size: 50,
+                                color: AppTheme.borderGold),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               Expanded(child: LayoutBuilder(builder: (context, constraints) {
                 return Center(child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -121,30 +179,78 @@ class _SettingScreenState extends State<SettingScreen> {
     );
   }
 
-  Widget _tile({required String title, required IconData icon,
-    required Color base, required Color accent, bool? active,
-    String offLabel = 'OFF', ValueChanged<bool>? onToggle, VoidCallback? onTap}) {
-    return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap,
-      child: CustomPaint(painter: _HomeTilePainter(base, accent),
-        child: SizedBox(height: 46, width: double.infinity,
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(children: [
-              Icon(icon, color: accent, size: 26),
-              const SizedBox(width: 10),
-              Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 15,
-                      fontWeight: FontWeight.w700))),
-              const SizedBox(width: 8),
-              if (active != null && onToggle != null)
-                Container(width: 134, height: 30, padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(color: const Color(0xFF07182D),
-                        borderRadius: BorderRadius.circular(5), border: Border.all(color: accent)),
-                    child: Row(children: [
-                      Expanded(child: _toggle('ON', active, accent, () => onToggle(true))),
-                      Expanded(child: _toggle(offLabel, !active, accent, () => onToggle(false))),
-                    ]))
-              else Icon(Icons.chevron_right, color: accent, size: 24),
-            ]),
+  Widget _tile({
+    required String title,
+    required IconData icon,
+    required Color base,
+    required Color accent,
+    bool? active,
+    String offLabel = 'OFF',
+    ValueChanged<bool>? onToggle,
+    VoidCallback? onTap,
+  }) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: CustomPaint(
+        painter: _HomeTilePainter(base, accent),
+        child: SizedBox(
+          height: 46,
+          width: double.infinity,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Keep 134 px on standard screens; shrink only when needed.
+                final width = constraints.maxWidth;
+                final toggleWidth = (width * .44).clamp(0.0, 134.0).toDouble();
+                return Row(
+                  children: [
+                    Icon(icon, color: accent, size: 26),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: GoogleFonts.rajdhani(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (active != null && onToggle != null)
+                      Container(
+                        width: toggleWidth,
+                        height: 30,
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF07182D),
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(color: accent),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(child: _toggle('ON', active, accent,
+                                    () => onToggle(true))),
+                            Expanded(child: _toggle(offLabel, !active, accent,
+                                    () => onToggle(false))),
+                          ],
+                        ),
+                      )
+                    else Icon(Icons.chevron_right, color: accent, size: 24),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -157,9 +263,21 @@ class _SettingScreenState extends State<SettingScreen> {
       child: Container(alignment: Alignment.center,
           decoration: BoxDecoration(color: selected ? accent : Colors.transparent,
               borderRadius: BorderRadius.circular(3)),
-          child: Text(label, style: GoogleFonts.rajdhani(
-              color: selected ? const Color(0xFF07182D) : Colors.white54,
-              fontSize: 13, fontWeight: FontWeight.w700))),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: GoogleFonts.rajdhani(
+                  color: selected ? const Color(0xFF07182D) : Colors.white54,
+                  fontSize: 13, fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          )),
     ));
   }
 }
@@ -242,4 +360,3 @@ class _InfoTitlePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _InfoTitlePainter oldDelegate) => false;
 }
-

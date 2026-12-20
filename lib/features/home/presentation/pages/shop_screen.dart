@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
 import '../../../../core/theme/app_theme.dart';
+import 'package:hinges_frontend/features/home/presentation/pages/home_screen.dart'
+    show HomeFunctionalIcons;
 import '../../../../core/utils/app_images.dart';
 import '../../domain/entities/user_data_entity.dart';
 
@@ -20,15 +22,35 @@ class ShopScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(child: Column(children: [
-          SizedBox(height: 54, child: Stack(children: [
-            const Center(child: _ProfileHeading('SHOP', royal: true)),
-            Positioned(top: 2, right: 5, child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => context.pop(),
-              child: const SizedBox(width: 50, height: 50,
-                  child: Icon(Icons.home_outlined, size: 50, color: AppTheme.borderGold)),
-            )),
-          ])),
+          // SH1 / X + Y: shared Shop icon, balanced header and Home action.
+          SizedBox(
+            height: 54,
+            child: Row(
+              children: [
+                const SizedBox(width: 55),
+                const Expanded(
+                  child: Center(
+                    child: _ProfileHeading('SHOP', royal: true),
+                  ),
+                ),
+                SizedBox(
+                  width: 55,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 5),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => context.pop(),
+                      child: const SizedBox(
+                        width: 50, height: 50,
+                        child: Icon(Icons.home_outlined, size: 50,
+                            color: AppTheme.borderGold),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           const _ProfileHeading('BUY COINS'),
           const SizedBox(height: 10),
           Expanded(child: Padding(
@@ -133,36 +155,58 @@ class _ShopItemCardState extends State<ShopItemCard>
         child: CustomPaint(
           painter: _HomeTilePainter(base, accent),
           child: Stack(children: [
-            Positioned.fill(top: 24, bottom: 10, left: 10, right: 10,
+            Positioned.fill(top: 30, bottom: 10, left: 10, right: 10,
                 child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: 130,
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    SizedBox(width: 76, height: 54, child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        for (int i = 0; i <= tier; i++)
-                          Positioned(left: 8.0 + i * 12, bottom: 0,
-                              child: Container(width: 32, height: 13,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(colors: [Color(0xFF9A6B20), Color(0xFFFFE7A3), Color(0xFFD6A63F)]),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: const Color(0xFFEAC45E)),
-                                ),
-                              )),
-                        const Positioned(top: 0, child: SizedBox(width: 46, height: 46,
-                            child: CustomPaint(painter: _ProfileCoinPainter()))),
-                      ],
-                    )),
+                    // Single IBL coin; no stack or pedestal.
+                    // Keep the original coin footprint and 46 px diameter.
+                    const SizedBox(
+                      width: 76,
+                      height: 54,
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: 46,
+                          height: 46,
+                          child: CustomPaint(painter: _ProfileCoinPainter()),
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    Text(widget.coins, style: GoogleFonts.robotoCondensed(color: accent, fontSize: 27, fontWeight: FontWeight.w700)),
-                    Text('COINS', style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 2)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(widget.coins, maxLines: 1, softWrap: false,
+                          style: GoogleFonts.robotoCondensed(
+                            color: accent, fontSize: 27,
+                            fontWeight: FontWeight.w700,
+                          )),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('COINS', maxLines: 1, softWrap: false,
+                          style: GoogleFonts.rajdhani(color: Colors.white,
+                              fontSize: 12, fontWeight: FontWeight.w700,
+                              letterSpacing: 2)),
+                    ),
                     Divider(color: accent.withValues(alpha: .45), height: 14),
                     Container(height: 34, width: 120, alignment: Alignment.center,
                         decoration: BoxDecoration(color: const Color(0xFF07182D), borderRadius: BorderRadius.circular(4), border: Border.all(color: accent)),
-                        child: Text('₹${widget.price}', style: GoogleFonts.robotoCondensed(color: accent, fontSize: 21, fontWeight: FontWeight.w700))),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('₹${widget.price}', maxLines: 1, softWrap: false,
+                                style: GoogleFonts.robotoCondensed(
+                                  color: accent, fontSize: 21,
+                                  fontWeight: FontWeight.w700,
+                                )),
+                          ),
+                        )),
                   ]),
                 ))),
             if (widget.locked) Positioned(top: 7, right: 7,
-                child: Icon(Icons.lock_outline, size: 22, color: accent)),
+                child: Icon(HomeFunctionalIcons.lock, size: 22, color: HomeFunctionalIcons.color,
+                    semanticLabel: 'Locked coin package')),
           ]),
         ),
       ),
@@ -207,13 +251,47 @@ class _ProfileHeading extends StatelessWidget {
   final String title;
   final bool royal;
   const _ProfileHeading(this.title, {this.royal = false});
+
   @override
-  Widget build(BuildContext context) => SizedBox(width: royal ? 280 : 260, height: royal ? 38 : 28,
-      child: CustomPaint(painter: royal ? _InfoTitlePainter() : _HomeBannerPainter(),
-          child: Center(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: FittedBox(fit: BoxFit.scaleDown, child: Text(title,
-                  style: royal ? GoogleFonts.cinzel(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.borderGold)
-                      : GoogleFonts.orbitron(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.borderGold, letterSpacing: 1)))))));
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: royal ? 280 : 260,
+      height: royal ? 38 : 28,
+      child: CustomPaint(
+        painter: royal ? _InfoTitlePainter() : _HomeBannerPainter(),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 3),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (royal && title == 'SHOP') ...[
+                    Icon(HomeFunctionalIcons.shop,
+                        color: HomeFunctionalIcons.color, size: 24),
+                    const SizedBox(width: 7),
+                  ],
+                  Text(
+                    title,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: royal
+                        ? GoogleFonts.cinzel(fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.borderGold)
+                        : GoogleFonts.orbitron(fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.borderGold, letterSpacing: 1),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ProfileCoinPainter extends CustomPainter {

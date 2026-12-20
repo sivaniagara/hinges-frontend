@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
 import '../../../../core/theme/app_theme.dart';
+import 'package:hinges_frontend/features/home/presentation/pages/home_screen.dart'
+    show AuctionModeEnum, AuctionModePalette, HomeFunctionalIcons;
 
 
 class RuleBookScreen extends StatelessWidget {
@@ -19,47 +21,171 @@ class RuleBookScreen extends StatelessWidget {
           backgroundColor: Colors.transparent,
           body: SafeArea(
             child: Column(children: [
-              SizedBox(height: 54, width: double.infinity,
-                  child: Stack(children: [
-                    Center(child: SizedBox(width: 280, height: 38,
-                        child: CustomPaint(painter: _InfoTitlePainter(),
-                            child: Center(child: Text('RULE BOOK',
-                                style: GoogleFonts.cinzel(color: AppTheme.borderGold,
-                                    fontSize: 18, fontWeight: FontWeight.w800)))))),
-                    Positioned(right: 5, top: 2,
-                        child: GestureDetector(onTap: () => context.pop(),
-                            child: const SizedBox(width: 50, height: 50,
-                                child: Icon(Icons.home_outlined, size: 50, color: AppTheme.borderGold)))),
-                  ])),
-              Expanded(child: LayoutBuilder(builder: (context, constraints) {
-                return Center(child: SizedBox(
-                  width: constraints.maxWidth < 550 ? constraints.maxWidth : 550,
-                  height: constraints.maxHeight < 260 ? constraints.maxHeight : 260,
-                  child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                    child: Column(children: [
-                      Expanded(child: Row(children: [
-                        Expanded(child: RuleCard(title1: 'MINI AUCTION', title2: 'LITE',
-                            isLocked: false, cardColor: const Color(0xFF183B60),
-                            onTap: () => context.push('/ruleBook/miniAuctionLiteRuleBook'))),
-                        const SizedBox(width: 20),
-                        const Expanded(child: RuleCard(title1: 'MINI AUCTION', title2: 'PRO',
-                            isLocked: true, cardColor: Color(0xFF123B40))),
-                      ])),
-                      const SizedBox(height: 20),
-                      const Expanded(child: Row(children: [
-                        Expanded(child: RuleCard(title1: 'MEGA AUCTION', title2: 'LITE',
-                            isLocked: true, cardColor: Color(0xFF40321C))),
-                        SizedBox(width: 20),
-                        Expanded(child: RuleCard(title1: 'MEGA AUCTION', title2: 'PRO',
-                            isLocked: true, cardColor: Color(0xFF34264C))),
-                      ])),
-                    ]),
-                  ),
-                ));
-              })),
+              const _RuleBookHeader(),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final width = constraints.maxWidth < 550
+                        ? constraints.maxWidth : 550.0;
+                    final compact = width < 440 || constraints.maxHeight < 230;
+                    final gap = compact ? 12.0 : 20.0;
+                    final height = constraints.maxHeight < 260
+                        ? constraints.maxHeight : 260.0;
+
+                    // RB1 — preserve the 2 × 2 grid and original maximum size.
+                    // On extremely short displays, allow the grid to scroll.
+                    Widget grid(double gridHeight) => SizedBox(
+                      width: width,
+                      height: gridHeight,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: RuleCard(
+                                      title1: 'MINI AUCTION',
+                                      title2: 'LITE',
+                                      isLocked: false,
+                                      cardColor: AuctionModePalette.of(
+                                          AuctionModeEnum.miniAuctionLite).base,
+                                      onTap: () => context.push(
+                                          '/ruleBook/miniAuctionLiteRuleBook'),
+                                    ),
+                                  ),
+                                  SizedBox(width: gap),
+                                  Expanded(
+                                    child: RuleCard(
+                                      title1: 'MINI AUCTION',
+                                      title2: 'PRO',
+                                      isLocked: true,
+                                      cardColor: AuctionModePalette.of(
+                                          AuctionModeEnum.miniAuctionPro).base,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(height: gap),
+                            Expanded(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: RuleCard(
+                                      title1: 'MEGA AUCTION',
+                                      title2: 'LITE',
+                                      isLocked: true,
+                                      cardColor: AuctionModePalette.of(
+                                          AuctionModeEnum.megaAuctionLite).base,
+                                    ),
+                                  ),
+                                  SizedBox(width: gap),
+                                  Expanded(
+                                    child: RuleCard(
+                                      title1: 'MEGA AUCTION',
+                                      title2: 'PRO',
+                                      isLocked: true,
+                                      cardColor: AuctionModePalette.of(
+                                          AuctionModeEnum.megaAuctionPro).base,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+
+                    if (height < 180) {
+                      return SingleChildScrollView(
+                        child: Center(child: grid(180)),
+                      );
+                    }
+                    return Center(child: grid(height));
+                  },
+                ),
+              ),
             ]),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _RuleBookHeader extends StatelessWidget {
+  const _RuleBookHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 54,
+      width: double.infinity,
+      child: Row(
+        children: [
+          const SizedBox(width: 56),
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 280),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 38,
+                  child: CustomPaint(
+                    painter: _InfoTitlePainter(),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(HomeFunctionalIcons.ruleBook,
+                                  color: HomeFunctionalIcons.color, size: 25),
+                              const SizedBox(width: 7),
+                              Text(
+                                'RULE BOOK',
+                                maxLines: 1,
+                                softWrap: false,
+                                style: GoogleFonts.cinzel(
+                                  color: AppTheme.borderGold,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 56,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 5),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => context.pop(),
+                child: const SizedBox(
+                  width: 50,
+                  height: 50,
+                  child: Icon(Icons.home_outlined,
+                      size: 50, color: AppTheme.borderGold),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -150,9 +276,13 @@ class _RuleCardState extends State<RuleCard>
 
   @override
   Widget build(BuildContext context) {
-    final accent = widget.title1 == 'MINI AUCTION'
-        ? (widget.title2 == 'LITE' ? const Color(0xFF84BCE9) : const Color(0xFF62C9BC))
-        : (widget.title2 == 'LITE' ? const Color(0xFFD3AE59) : const Color(0xFFC4A0E9));
+    final mode = widget.title1 == 'MINI AUCTION'
+        ? (widget.title2 == 'LITE'
+        ? AuctionModeEnum.miniAuctionLite : AuctionModeEnum.miniAuctionPro)
+        : (widget.title2 == 'LITE'
+        ? AuctionModeEnum.megaAuctionLite : AuctionModeEnum.megaAuctionPro);
+    final palette = AuctionModePalette.of(mode);
+    final accent = palette.accent;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _handleTap,
@@ -161,31 +291,119 @@ class _RuleCardState extends State<RuleCard>
         builder: (context, child) => Transform.translate(
             offset: Offset(_shakeAnimation.value, 0), child: child),
         child: CustomPaint(
-          painter: _HomeTilePainter(widget.cardColor, accent),
-          child: Stack(children: [
-            Positioned.fill(left: 12, right: 28, top: 8, bottom: 8,
-                child: FittedBox(fit: BoxFit.scaleDown,
-                    child: Row(children: [
-                      Container(width: 58, height: 58,
-                          decoration: BoxDecoration(shape: BoxShape.circle,
-                              color: accent.withValues(alpha: .06),
-                              border: Border.all(color: accent.withValues(alpha: .65))),
-                          child: Icon(Icons.menu_book_outlined, color: accent, size: 38)),
-                      const SizedBox(width: 15),
-                      Column(mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(widget.title1, style: GoogleFonts.cinzel(color: Colors.white,
-                                fontSize: 13, fontWeight: FontWeight.w800)),
-                            Text(widget.title2, style: GoogleFonts.rajdhani(color: accent,
-                                fontSize: 25, fontWeight: FontWeight.w700, letterSpacing: 2)),
-                            Text('RULE BOOK', style: GoogleFonts.rajdhani(color: Colors.white70,
-                                fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1)),
-                          ]),
-                    ]))),
-            if (widget.isLocked)
-              Positioned(top: 7, right: 7,
-                  child: Icon(Icons.lock_outline, color: accent, size: 22)),
-          ]),
+          painter: _HomeTilePainter(widget.cardColor, accent, palette.dark),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 185 ||
+                  constraints.maxHeight < 90;
+              final iconSize = compact ? 32.0 : 42.0;
+              final lockSize = compact ? 15.0 : 20.0;
+              final side = compact ? 8.0 : 12.0;
+
+              // A horizontal content layout uses the card's width rather
+              // than shrinking a tall column to fit under a lock strip.
+              return Stack(
+                children: [
+                  Positioned.fill(
+                    left: side,
+                    right: side + lockSize + 4,
+                    top: 7,
+                    bottom: 7,
+                    child: LayoutBuilder(
+                      builder: (context, contentConstraints) {
+                        final adaptiveIcon = iconSize.clamp(
+                          0.0, contentConstraints.maxWidth * .25,
+                        ).clamp(0.0, contentConstraints.maxHeight).toDouble();
+                        return Row(
+                          children: [
+                            SizedBox(
+                              width: adaptiveIcon,
+                              height: adaptiveIcon,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: accent.withValues(alpha: .08),
+                                  border: Border.all(
+                                    color: accent.withValues(alpha: .65),
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.gavel_rounded,
+                                  color: accent,
+                                  size: adaptiveIcon * .68,
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: (compact ? 7.0 : 10.0).clamp(
+                              0.0, contentConstraints.maxWidth * .07,
+                            ).toDouble()),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      widget.title1,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: GoogleFonts.cinzel(
+                                        color: Colors.white,
+                                        fontSize: compact ? 14 : 16,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      widget.title2,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: GoogleFonts.rajdhani(
+                                        color: accent,
+                                        fontSize: compact ? 23 : 28,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 1.6,
+                                        height: 1,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      'RULE BOOK',
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: GoogleFonts.rajdhani(
+                                        color: Colors.white70,
+                                        fontSize: compact ? 12 : 13,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: .9,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                  if (widget.isLocked)
+                    Positioned(
+                      top: 7,
+                      right: 7,
+                      child: Icon(
+                        HomeFunctionalIcons.lock,
+                        color: HomeFunctionalIcons.color,
+                        size: lockSize,
+                        semanticLabel: 'Locked rule book',
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -226,8 +444,8 @@ class _GoldenCircuitPainter extends CustomPainter {
 }
 
 class _HomeTilePainter extends CustomPainter {
-  final Color base, accent;
-  _HomeTilePainter(this.base, this.accent);
+  final Color base, accent, dark;
+  _HomeTilePainter(this.base, this.accent, this.dark);
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
@@ -235,7 +453,7 @@ class _HomeTilePainter extends CustomPainter {
     final path = Path()..moveTo(c, 1)..lineTo(w-c, 1)..lineTo(w-1, c)
       ..lineTo(w-1, h-c)..lineTo(w-c, h-1)..lineTo(c, h-1)..lineTo(1, h-c)..lineTo(1, c)..close();
     canvas.drawPath(path, Paint()..shader = LinearGradient(begin: Alignment.topLeft,
-        end: Alignment.bottomRight, colors: [base, Color.lerp(base, const Color(0xFF07182D), .45)!])
+        end: Alignment.bottomRight, colors: [base, dark])
         .createShader(Offset.zero & size));
     final p = Paint()..color = accent..style = PaintingStyle.stroke..strokeWidth = 1.2;
     canvas.drawPath(path, p);
@@ -244,7 +462,7 @@ class _HomeTilePainter extends CustomPainter {
     canvas.drawPath(corners, p..strokeWidth = 2);
   }
   @override
-  bool shouldRepaint(covariant _HomeTilePainter oldDelegate) => oldDelegate.base != base || oldDelegate.accent != accent;
+  bool shouldRepaint(covariant _HomeTilePainter oldDelegate) => oldDelegate.base != base || oldDelegate.accent != accent || oldDelegate.dark != dark;
 }
 
 class _InfoTitlePainter extends CustomPainter {

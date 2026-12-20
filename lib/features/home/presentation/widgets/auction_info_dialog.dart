@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:hinges_frontend/core/theme/app_theme.dart';
 import '../pages/home_screen.dart';
 
 class AuctionInfoDialog extends StatelessWidget {
   final AuctionModeEnum mode;
   const AuctionInfoDialog({super.key, required this.mode});
 
-  Color get accent => const [
-    Color(0xFF84BCE9), Color(0xFF62C9BC),
-    Color(0xFFD3AE59), Color(0xFFC4A0E9),
-  ][mode.index];
+  // Z: use the exact same palette as the Home Screen auction tile.
+  AuctionModePalette get palette => AuctionModePalette.of(mode);
+  Color get accent => palette.accent;
+  // X: match the Home Screen auction hammer icon.
+  static const IconData _hammerIcon = Icons.gavel_rounded;
 
   String get title => const [
     'MINI AUCTION LITE', 'MINI AUCTION PRO',
@@ -24,7 +24,7 @@ class AuctionInfoDialog extends StatelessWidget {
       child: SizedBox(
         width: 380,
         child: CustomPaint(
-          painter: _ChampionshipInfoPainter(accent),
+          painter: _ChampionshipInfoPainter(palette),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
             child: Column(
@@ -34,16 +34,30 @@ class AuctionInfoDialog extends StatelessWidget {
                   width: 290,
                   height: 38,
                   child: CustomPaint(
-                    painter: _InfoTitlePainter(),
+                    painter: _InfoTitlePainter(palette),
                     child: Center(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 32),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text(title, style: GoogleFonts.cinzel(
-                            color: AppTheme.borderGold, fontSize: 17,
-                            fontWeight: FontWeight.w800, letterSpacing: 1.2,
-                          )),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(_hammerIcon, size: 20, color: accent),
+                              const SizedBox(width: 6),
+                              Text(
+                                title,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: GoogleFonts.cinzel(
+                                  color: accent,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.2,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -52,7 +66,7 @@ class AuctionInfoDialog extends StatelessWidget {
                 const SizedBox(height: 10),
                 _buildRow(Icons.groups_outlined, 'PLAYERS',
                     mode.index.isEven ? '5' : '10'),
-                _buildRow(Icons.sports_cricket_outlined, 'AUCTION TYPE',
+                _buildRow(_hammerIcon, 'AUCTION TYPE',
                     mode.index < 2 ? 'PARTIAL SQUAD AUCTION' : 'FULL SQUAD AUCTION'),
                 _buildRow(Icons.format_list_numbered, 'AUCTION ROUNDS', '5'),
                 _buildRow(Icons.timer_outlined, 'AUCTION DURATION',
@@ -78,14 +92,28 @@ class AuctionInfoDialog extends StatelessWidget {
             SizedBox(width: 20, height: 20,
                 child: Icon(icon, size: 18, color: accent)),
             const SizedBox(width: 10),
-            Expanded(child: Text(label, style: GoogleFonts.rajdhani(
-                color: Colors.white, fontSize: 13,
-                fontWeight: FontWeight.w700, letterSpacing: 0.8))),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: GoogleFonts.rajdhani(
+                      color: Colors.white, fontSize: 13,
+                      fontWeight: FontWeight.w700, letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+              ),
+            ),
             const SizedBox(width: 12),
             Expanded(child: Align(
               alignment: Alignment.centerRight,
               child: FittedBox(fit: BoxFit.scaleDown,
-                  child: Text(value, style: GoogleFonts.robotoCondensed(
+                  child: Text(value, maxLines: 1, softWrap: false, style: GoogleFonts.robotoCondensed(
                       color: accent, fontSize: 13,
                       fontWeight: FontWeight.w700, letterSpacing: 0.5))),
             )),
@@ -99,8 +127,9 @@ class AuctionInfoDialog extends StatelessWidget {
 }
 
 class _ChampionshipInfoPainter extends CustomPainter {
-  final Color accent;
-  _ChampionshipInfoPainter(this.accent);
+  final AuctionModePalette palette;
+  const _ChampionshipInfoPainter(this.palette);
+  Color get accent => palette.accent;
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
@@ -110,8 +139,7 @@ class _ChampionshipInfoPainter extends CustomPainter {
       ..lineTo(1, h-cut)..lineTo(1, cut)..close();
     canvas.drawPath(path, Paint()..shader = LinearGradient(
       begin: Alignment.topCenter, end: Alignment.bottomCenter,
-      colors: [const Color(0xFF07182D).withValues(alpha: 0.88),
-        const Color(0xFF07182D).withValues(alpha: 0.72)],
+      colors: [palette.base, palette.dark],
     ).createShader(Offset.zero & size));
     canvas.drawPath(path, Paint()..shader = LinearGradient(
       begin: Alignment.topCenter, end: Alignment.bottomCenter,
@@ -127,29 +155,33 @@ class _ChampionshipInfoPainter extends CustomPainter {
       ..strokeWidth = 2.2..strokeCap = StrokeCap.round);
   }
   @override
-  bool shouldRepaint(covariant _ChampionshipInfoPainter oldDelegate) => oldDelegate.accent != accent;
+  bool shouldRepaint(covariant _ChampionshipInfoPainter oldDelegate) => oldDelegate.palette != palette;
 }
 
 class _InfoTitlePainter extends CustomPainter {
+  final AuctionModePalette palette;
+  const _InfoTitlePainter(this.palette);
+  Color get accent => palette.accent;
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final outer = Path()..moveTo(1,h/2)..lineTo(17,1)..lineTo(w-17,1)
       ..lineTo(w-1,h/2)..lineTo(w-17,h-1)..lineTo(17,h-1)..close();
-    canvas.drawPath(outer, Paint()..shader = const LinearGradient(
+    canvas.drawPath(outer, Paint()..shader = LinearGradient(
       begin: Alignment.topCenter, end: Alignment.bottomCenter,
-      colors: [Color(0xFF19466B), Color(0xFF061C38)],
+      colors: [palette.base, palette.dark],
     ).createShader(Offset.zero & size));
-    canvas.drawPath(outer, Paint()..color = AppTheme.borderGold..style = PaintingStyle.stroke..strokeWidth = 1.5);
+    canvas.drawPath(outer, Paint()..color = accent..style = PaintingStyle.stroke..strokeWidth = 1.5);
     final inner = Path()..moveTo(8,h/2)..lineTo(21,5)..lineTo(w-21,5)
       ..lineTo(w-8,h/2)..lineTo(w-21,h-5)..lineTo(21,h-5)..close();
-    canvas.drawPath(inner, Paint()..color = AppTheme.borderGold..style = PaintingStyle.stroke..strokeWidth = 0.6);
+    canvas.drawPath(inner, Paint()..color = accent..style = PaintingStyle.stroke..strokeWidth = 0.6);
     for (final x in [25.0,w-25]) {
       final y = h/2;
       canvas.drawPath(Path()..moveTo(x,y-4)..lineTo(x+4,y)..lineTo(x,y+4)
-        ..lineTo(x-4,y)..close(), Paint()..color = AppTheme.borderGold);
+        ..lineTo(x-4,y)..close(), Paint()..color = accent);
     }
   }
   @override
-  bool shouldRepaint(covariant _InfoTitlePainter oldDelegate) => false;
+  bool shouldRepaint(covariant _InfoTitlePainter oldDelegate) => oldDelegate.palette != palette;
 }

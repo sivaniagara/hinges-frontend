@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibration/vibration.dart';
@@ -12,11 +13,13 @@ AudioSource? hammerSound;
 AudioSource? roundBreakSound;
 AudioSource? auctionStarts30Sound;
 
+// S4: original coin-flight whoosh and reward chime.
+AudioSource? rewardCollectionSound;
+const _rewardCollectionAsset = 'assets/audio/ibl_reward_s4.wav';
 
 bool _isSoundEnabled = true;
 bool _isVibrationEnabled = true;
 
-// Pre-loaded instruction audio sources (instruction_1.mp3 → instruction_11.mp3)
 final List<AudioSource?> instructionSources = List.filled(11, null);
 final List<AudioSource?> soundList = List.filled(9, null);
 final List<AudioSource?> roundSources = List.filled(6, null);
@@ -28,35 +31,19 @@ Future<void> initSoLoud() async {
   _isSoundEnabled = prefs.getBool('isSoundOn') ?? true;
   _isVibrationEnabled = prefs.getBool('isVibrateOn') ?? true;
 
-  tapSound = await soloud.loadAsset(
-    AppSounds.clickSound,
-    mode: LoadMode.memory,
-  );
-  welcome = await soloud.loadAsset(
-    AppSounds.welcome,
-    mode: LoadMode.memory,
-  );
-  playSold = await soloud.loadAsset(
-    AppSounds.sold,
-    mode: LoadMode.memory,
-  );
-  playUnSold = await soloud.loadAsset(
-    AppSounds.unSold,
-    mode: LoadMode.memory,
-  );
-  hammerSound = await soloud.loadAsset(
-    AppSounds.hammer,
-    mode: LoadMode.memory,
-  );
+  tapSound = await soloud.loadAsset(AppSounds.clickSound, mode: LoadMode.memory);
+  welcome = await soloud.loadAsset(AppSounds.welcome, mode: LoadMode.memory);
+  playSold = await soloud.loadAsset(AppSounds.sold, mode: LoadMode.memory);
+  playUnSold = await soloud.loadAsset(AppSounds.unSold, mode: LoadMode.memory);
+  hammerSound = await soloud.loadAsset(AppSounds.hammer, mode: LoadMode.memory);
   roundBreakSound = await soloud.loadAsset(
-  'assets/audio/Round Break.mp3',
-  mode: LoadMode.memory,
-);
-auctionStarts30Sound = await soloud.loadAsset(
-  'assets/audio/Auction Starts In 30 Seconds.mp3',
-  mode: LoadMode.memory,
-);
-
+    'assets/audio/Round Break.mp3',
+    mode: LoadMode.memory,
+  );
+  auctionStarts30Sound = await soloud.loadAsset(
+    'assets/audio/Auction Starts In 30 Seconds.mp3',
+    mode: LoadMode.memory,
+  );
 
   final List<String> roundSoundPaths = [
     AppSounds.round1,
@@ -73,28 +60,31 @@ auctionStarts30Sound = await soloud.loadAsset(
       mode: LoadMode.memory,
     );
   }
-
-  // Pre-load all 11 instruction clips
   for (int i = 0; i < 11; i++) {
     instructionSources[i] = await soloud.loadAsset(
       'assets/audio/instruction_${i + 1}.mp3',
       mode: LoadMode.memory,
     );
   }
-
   for (int i = 0; i < 9; i++) {
     soundList[i] = await soloud.loadAsset(
       'assets/audio/${i + 1}.mp3',
       mode: LoadMode.memory,
     );
   }
+
+  // Optional: a missing reward file must never block app initialization.
+  try {
+    rewardCollectionSound = await soloud.loadAsset(
+      _rewardCollectionAsset,
+      mode: LoadMode.memory,
+    );
+  } catch (error) {
+    rewardCollectionSound = null;
+    debugPrint('Reward sound unavailable: $error');
+  }
 }
 
-/// Updates the local cache of sound and vibration settings.
-/// Call this whenever settings are changed in the UI.
-///
-///
-///
 void updateFeedbackSettings({bool? sound, bool? vibration}) {
   if (sound != null) _isSoundEnabled = sound;
   if (vibration != null) _isVibrationEnabled = vibration;
@@ -104,23 +94,16 @@ void playTap() {
   if (_isVibrationEnabled) {
     Vibration.vibrate(duration: 50);
   }
-  
-  if (!_isSoundEnabled) return;
-  
-  if (tapSound == null) return;
+  if (!_isSoundEnabled || tapSound == null) return;
   soloud.play(tapSound!, volume: 1.0, paused: false);
 }
 
-void playVibrateOnly({int duration = 50}){
-  if (_isVibrationEnabled) {
-    Vibration.vibrate(duration: duration);
-  }
+void playVibrateOnly({int duration = 50}) {
+  if (_isVibrationEnabled) Vibration.vibrate(duration: duration);
 }
 
-
 void playWelcome() {
-  if (!_isSoundEnabled) return;
-  if (welcome == null) return;
+  if (!_isSoundEnabled || welcome == null) return;
   soloud.play(welcome!, volume: 1.0, paused: false);
 }
 
@@ -135,19 +118,13 @@ void playUnSoldAudio() {
 }
 
 void playHammerAudio() {
-  if (!_isSoundEnabled) return;
-  if (hammerSound == null) return;
+  if (!_isSoundEnabled || hammerSound == null) return;
   soloud.play(hammerSound!, volume: 1.0, paused: false);
 }
-void playAuctionStarts30Audio() {
-  if (!_isSoundEnabled) return;
-  if (auctionStarts30Sound == null) return;
 
-  soloud.play(
-    auctionStarts30Sound!,
-    volume: 1.0,
-    paused: false,
-  );
+void playAuctionStarts30Audio() {
+  if (!_isSoundEnabled || auctionStarts30Sound == null) return;
+  soloud.play(auctionStarts30Sound!, volume: 1.0, paused: false);
 }
 
 void playRoundAudio(int round) {
@@ -157,43 +134,47 @@ void playRoundAudio(int round) {
   if (source == null) return;
   soloud.play(source, volume: 1.0, paused: false);
 }
-void playRoundBreakAudio() {
-  if (!_isSoundEnabled) return;
-  if (roundBreakSound == null) return;
 
-  soloud.play(
-    roundBreakSound!,
-    volume: 1.0,
-    paused: false,
-  );
+void playRoundBreakAudio() {
+  if (!_isSoundEnabled || roundBreakSound == null) return;
+  soloud.play(roundBreakSound!, volume: 1.0, paused: false);
 }
-/// Plays instruction_[index+1].mp3 (0-based index).
-/// Calls [onComplete] when playback finishes.
+
 Future<void> playInstruction(
     int index, {
       required void Function() onComplete,
     }) async {
-  // if (!_isSoundEnabled) {
-  //   onComplete();
-  //   return;
-  // }
-  
+  // Preserve existing instruction audio behavior.
   final source = instructionSources[index];
   if (source == null) {
     onComplete();
     return;
   }
-
-  // Listen BEFORE play so the event is never missed
   source.allInstancesFinished.first.then((_) => onComplete());
-
   soloud.play(source, volume: 1.0, paused: false);
 }
 
 void playSoundFromList(int num) async {
   final source = soundList[num - 1];
-  if (source == null) {
-    return;
-  }
+  if (source == null) return;
   soloud.play(source, volume: 1.0, paused: false);
+}
+
+/// Called once when the reward coins start flying to the balance.
+/// Honors the existing audio toggle and never blocks the coin animation.
+void playRewardCollectionAudio() {
+  if (!_isSoundEnabled) return;
+
+  final source = rewardCollectionSound;
+  if (source == null) return;
+
+  try {
+    soloud.play(
+      source,
+      volume: 0.65,
+      paused: false,
+    );
+  } catch (error) {
+    debugPrint('Reward audio playback failed: $error');
+  }
 }

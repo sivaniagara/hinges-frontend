@@ -1,20 +1,26 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../home/presentation/bloc/home_bloc.dart';
+import '../../../home/presentation/pages/home_screen.dart'
+    show AuctionModeEnum, AuctionModePalette, HomeFunctionalIcons;
 import '../bloc/game_bloc.dart';
 
 class ExitDialog extends StatelessWidget {
   final String title;
   final VoidCallback? onTapYes;
 
+  // Z: null keeps the original Home blue/gold palette.
+  // Auction callers should pass the actual active mode.
+  final AuctionModeEnum? mode;
+
   const ExitDialog({
     super.key,
     this.title = 'ARE YOU SURE YOU WANT TO QUIT',
     this.onTapYes,
+    this.mode,
   });
 
   void _handleYes(BuildContext context) {
@@ -39,15 +45,17 @@ class ExitDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = mode == null ? null : AuctionModePalette.of(mode!);
+    final accent = palette?.accent ?? AppTheme.borderGold;
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: SizedBox(
-        width: 360,
+        width: 400,
         child: CustomPaint(
-          painter: _ExitPanelPainter(),
+          painter: _ExitPanelPainter(palette),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
-              18, 12, 18, 18,
+              18, 20, 18, 26,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -57,16 +65,32 @@ class ExitDialog extends StatelessWidget {
                   width: 260,
                   height: 38,
                   child: CustomPaint(
-                    painter: _ExitTitlePainter(),
+                    painter: _ExitTitlePainter(palette),
                     child: Center(
-                      child: Text(
-                        'EXIT',
-                        style: GoogleFonts.cinzel(
-                          color: AppTheme.borderGold,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.5,
-                          decoration: TextDecoration.none,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 34),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(HomeFunctionalIcons.exit,
+                                  color: HomeFunctionalIcons.color, size: 22),
+                              const SizedBox(width: 8),
+                              Text(
+                                'EXIT',
+                                maxLines: 1,
+                                softWrap: false,
+                                style: GoogleFonts.cinzel(
+                                  color: accent,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.5,
+                                  decoration: TextDecoration.none,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -79,11 +103,11 @@ class ExitDialog extends StatelessWidget {
                 Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.rajdhani(
+                  style: GoogleFonts.montserrat(
                     color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    height: 1.3,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
                     decoration: TextDecoration.none,
                   ),
                 ),
@@ -151,14 +175,22 @@ class _ExitButton extends StatelessWidget {
             accent: accent,
           ),
           child: Center(
-            child: Text(
-              label,
-              style: GoogleFonts.rajdhani(
-                color: accent,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-                decoration: TextDecoration.none,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: GoogleFonts.rajdhani(
+                    color: accent,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
               ),
             ),
           ),
@@ -173,6 +205,10 @@ class _ExitButton extends StatelessWidget {
 // ======================================================
 
 class _ExitPanelPainter extends CustomPainter {
+  final AuctionModePalette? palette;
+  const _ExitPanelPainter(this.palette);
+  Color get accent => palette?.accent ?? AppTheme.borderGold;
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
@@ -192,7 +228,7 @@ class _ExitPanelPainter extends CustomPainter {
       ..lineTo(1, c)
       ..close();
 
-    // Navy gradient
+    // Z — active auction palette, or original Home navy gradient.
     canvas.drawPath(
       path,
       Paint()
@@ -200,9 +236,9 @@ class _ExitPanelPainter extends CustomPainter {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            const Color(0xFF173B5D)
+            (palette?.base ?? const Color(0xFF173B5D))
                 .withValues(alpha: 0.96),
-            const Color(0xFF07182D)
+            (palette?.dark ?? const Color(0xFF07182D))
                 .withValues(alpha: 0.94),
           ],
         ).createShader(rect),
@@ -210,7 +246,7 @@ class _ExitPanelPainter extends CustomPainter {
 
     // Gold outer border
     final border = Paint()
-      ..color = AppTheme.borderGold
+      ..color = accent
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
 
@@ -245,7 +281,7 @@ class _ExitPanelPainter extends CustomPainter {
     canvas.drawPath(
       corners,
       Paint()
-        ..color = const Color(0xFFF4D58B)
+        ..color = palette?.accent ?? const Color(0xFFF4D58B)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
@@ -254,7 +290,7 @@ class _ExitPanelPainter extends CustomPainter {
   @override
   bool shouldRepaint(
       covariant _ExitPanelPainter oldDelegate,
-      ) => false;
+      ) => oldDelegate.palette != palette;
 }
 
 // ======================================================
@@ -262,6 +298,10 @@ class _ExitPanelPainter extends CustomPainter {
 // ======================================================
 
 class _ExitTitlePainter extends CustomPainter {
+  final AuctionModePalette? palette;
+  const _ExitTitlePainter(this.palette);
+  Color get accent => palette?.accent ?? AppTheme.borderGold;
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
@@ -279,12 +319,12 @@ class _ExitTitlePainter extends CustomPainter {
     canvas.drawPath(
       outer,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Color(0xFF19466B),
-            Color(0xFF061C38),
+            palette?.base ?? const Color(0xFF19466B),
+            palette?.dark ?? const Color(0xFF061C38),
           ],
         ).createShader(Offset.zero & size),
     );
@@ -292,7 +332,7 @@ class _ExitTitlePainter extends CustomPainter {
     canvas.drawPath(
       outer,
       Paint()
-        ..color = AppTheme.borderGold
+        ..color = accent
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5,
     );
@@ -309,7 +349,7 @@ class _ExitTitlePainter extends CustomPainter {
     canvas.drawPath(
       inner,
       Paint()
-        ..color = AppTheme.borderGold
+        ..color = accent
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.6,
     );
@@ -327,7 +367,7 @@ class _ExitTitlePainter extends CustomPainter {
 
       canvas.drawPath(
         diamond,
-        Paint()..color = AppTheme.borderGold,
+        Paint()..color = accent,
       );
     }
   }
@@ -335,7 +375,7 @@ class _ExitTitlePainter extends CustomPainter {
   @override
   bool shouldRepaint(
       covariant _ExitTitlePainter oldDelegate,
-      ) => false;
+      ) => oldDelegate.palette != palette;
 }
 
 // ======================================================

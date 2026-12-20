@@ -1,5 +1,5 @@
-import 'dart:math' as math;
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,7 +25,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
   // ==========================================
 
   static const List<_Franchise> franchises = [
-    // LEFT SIDE
+    // RIGHT SIDE
 
     // L1 - KKR
     _Franchise(
@@ -67,7 +67,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       Color(0xFFF080B6),
     ),
 
-    // RIGHT SIDE
+    // LEFT SIDE
 
     // R1 - DC
     _Franchise(
@@ -171,276 +171,463 @@ class _LoadingScreenState extends State<LoadingScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF061225),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Plain sapphire background — no scattered artwork.
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment.center,
-                radius: 1.0,
-                colors: [Color(0xFF174268), Color(0xFF061225)],
-              ),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.center,
+            radius: 1.0,
+            colors: [Color(0xFF174268), Color(0xFF061225)],
+          ),
+        ),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Y: fit the usable safe-area dimensions instead of forcing
+              // every device into a single fixed 900 x 400 canvas.
+              final compact = constraints.maxHeight < 360 ||
+                  constraints.maxWidth < 680;
+              final portrait = constraints.maxHeight > constraints.maxWidth;
+              final gap = compact ? 6.0 : 12.0;
+              final padding = compact ? 8.0 : 16.0;
+              final minimumHeight = portrait ? 480.0 : 220.0;
+              final needsScroll = constraints.maxHeight < minimumHeight;
+              final height = math.max(
+                constraints.maxHeight, minimumHeight,
+              );
+
+              final content = SizedBox(
+                width: constraints.maxWidth,
+                height: height,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: padding,
+                    vertical: compact ? 6 : 12,
+                  ),
+                  child: portrait
+                  // Rotation / narrow-window fallback. Preserve the
+                  // mirrored groups and team order even here.
+                      ? Column(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: _buildCenterSection(),
+                      ),
+                      SizedBox(height: gap),
+                      Expanded(
+                        flex: 5,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _buildFranchiseGroup(
+                                franchises.sublist(5, 10),
+                                reverse: false,
+                              ),
+                            ),
+                            SizedBox(width: gap),
+                            Expanded(
+                              child: _buildFranchiseGroup(
+                                franchises.sublist(0, 5),
+                                reverse: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
+                      : Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: _buildFranchiseGroup(
+                          franchises.sublist(5, 10),
+                          reverse: false,
+                        ),
+                      ),
+                      SizedBox(width: gap),
+                      Expanded(
+                        flex: 4,
+                        child: _buildCenterSection(),
+                      ),
+                      SizedBox(width: gap),
+                      Expanded(
+                        flex: 3,
+                        child: _buildFranchiseGroup(
+                          franchises.sublist(0, 5),
+                          reverse: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+
+              return needsScroll
+                  ? SingleChildScrollView(child: content)
+                  : content;
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  // X: retain the same L4 asset, Russo One title, Cinzel slogan
+  // and gold DL1 divider as the existing IBL brand.
+  Widget _buildCenterSection() {
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(
+          width: 320,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildIBLLogo(),
+              const SizedBox(height: 24),
+              _buildLoadingSection(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // P8: both sides always have exactly five equal-height rows.
+  Widget _buildFranchiseGroup(
+      List<_Franchise> teams, {
+        required bool reverse,
+      }) {
+    return Column(
+      children: [
+        for (final team in teams)
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Keep the original 68-high F8 artwork and scale it
+                // uniformly so its logo and combined name/acronym label stay aligned.
+                if (constraints.maxWidth <= 0 ||
+                    constraints.maxHeight <= 0) {
+                  return const SizedBox.shrink();
+                }
+                final availableHeight =
+                math.max(1.0, constraints.maxHeight - 10);
+                final scale = math.min(
+                  1.0,
+                  math.min(
+                    availableHeight / 68.0,
+                    constraints.maxWidth / 180.0,
+                  ),
+                );
+                final designWidth = (constraints.maxWidth / scale)
+                    .clamp(180.0, 270.0)
+                    .toDouble();
+
+                return Center(
+                  child: SizedBox(
+                    width: constraints.maxWidth,
+                    height: availableHeight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: designWidth,
+                        height: 68,
+                        child: _buildFranchise(team, reverse: reverse),
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
+      ],
+    );
+  }
 
-          SafeArea(
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.contain,
-                child: SizedBox(
-                  width: 900,
-                  height: 400,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(flex: 4, child: _buildFranchiseGroup(franchises.sublist(5, 10), reverse: false)),
-                        Expanded(flex: 3, child: Column(
-                          children: [
-                            Expanded(child: Center(child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: SizedBox(width: 230, child: _buildIBLLogo()),
-                            ))),
-                            const SizedBox(height: 8),
-                            FittedBox(fit: BoxFit.scaleDown, child: _buildLoadingSection()),
-                            const SizedBox(height: 8),
-                          ],
-                        )),
-                        Expanded(flex: 4, child: _buildFranchiseGroup(franchises.sublist(0, 5), reverse: true)),
-                      ],
+  Widget _buildFranchise(_Franchise team, {required bool reverse}) {
+    return SizedBox(
+      width: double.infinity,
+      height: 68,
+      child: Stack(children: [
+        Positioned(
+          top: 15, bottom: 15,
+          left: reverse ? 0 : 59,
+          right: reverse ? 59 : 0,
+          child: CustomPaint(
+            painter: _FranchiseExtensionPainter(team.color, reverse),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(reverse ? 14 : 8, 3, reverse ? 8 : 14, 3),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    reverse
+                        ? '${team.acronym} - ${team.fullName}'
+                        : '${team.fullName} - ${team.acronym}',
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    softWrap: false,
+                    style: GoogleFonts.russoOne(
+                      color: Colors.white,
+                      fontSize: 13,
+                      height: 1.15,
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+        Positioned(
+          top: 0, bottom: 0,
+          left: reverse ? null : 0,
+          right: reverse ? 0 : null,
+          child: SizedBox(width: 60, child: CustomPaint(
+            painter: _F8ContainerPainter(team.color, reverse),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(4, 3, 4, 3),
+              child: Image.asset(
+                'assets/images/png/${team.image}',
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+              ),
+            ),
+          )),
+        ),
+      ]),
     );
   }
-
-  // ==========================================
-  // P7 - MIRRORED VERTICAL LINEUP
-  // ==========================================
-
-  Widget _buildFranchiseGroup(List<_Franchise> teams, {required bool reverse}) {
-    return Column(
-      children: [
-        for (final team in teams)
-          Expanded(child: _buildFranchise(team, reverse: reverse)),
-      ],
-    );
-  }
-
-  Widget _buildFranchise(_Franchise team, {required bool reverse}) {
-    final logo = Image.asset('assets/images/png/${team.image}',
-        width: 60, height: 60, fit: BoxFit.contain,
-        filterQuality: FilterQuality.high);
-    final details = Expanded(child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: reverse ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-      children: [
-        SizedBox(width: 84, height: 22, child: CustomPaint(
-          painter: _RoyalRibbonPainter(team.color),
-          child: Center(child: Text(team.acronym, style: GoogleFonts.barlowCondensed(
-            color: team.color, fontSize: 17, height: 1, fontWeight: FontWeight.w900,
-          ))),
-        )),
-        const SizedBox(height: 3),
-        FittedBox(fit: BoxFit.scaleDown, child: Text(team.fullName,
-            textAlign: reverse ? TextAlign.right : TextAlign.left,
-            maxLines: 2, style: GoogleFonts.russoOne(color: Colors.white, fontSize: 11, height: 1.1))),
-      ],
-    ));
-    return Row(children: reverse
-        ? [details, const SizedBox(width: 10), logo]
-        : [logo, const SizedBox(width: 10), details]);
-  }
-
-  // ==========================================
-  // CENTRAL IBL LOGO
-  // ==========================================
 
   Widget _buildIBLLogo() {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        // IBL LOGO
-        Image.asset(
-          'assets/images/png/ibl_logo_l4.png',
-          width: 160,
-          height: 160,
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.high,
-        ),
-
-        const SizedBox(height: 12),
-
-        // MAIN HEADING
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 8,
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              'INDIAN BIDDING LEAGUE',
-              maxLines: 1,
-              style: GoogleFonts.russoOne(
-                color: gold,
-                fontSize: 23,
-                shadows: const [
-                  Shadow(
-                    color: Colors.black54,
-                    blurRadius: 5,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 6),
-
-        // SUBTITLE
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 8,
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              'OWN YOUR DREAM TEAM',
-              maxLines: 1,
-              style: GoogleFonts.barlowCondensed(
-                color: gold,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 2.5,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Image.asset('assets/images/png/ibl_logo_l4.png', width: 160, height: 160,
+          fit: BoxFit.contain, filterQuality: FilterQuality.high),
+      const SizedBox(height: 12),
+      FittedBox(fit: BoxFit.scaleDown, child: Text('INDIAN BIDDING LEAGUE',
+          maxLines: 1, softWrap: false, textAlign: TextAlign.center,
+          style: GoogleFonts.russoOne(color: gold, fontSize: 23, letterSpacing: 0.6,
+              shadows: const [Shadow(color: Colors.black54, blurRadius: 5, offset: Offset(0, 2))]))),
+      const SizedBox(height: 10),
+      const SizedBox(width: 250, height: 10, child: CustomPaint(painter: _DL1DividerPainter())),
+      const SizedBox(height: 10),
+      FittedBox(fit: BoxFit.scaleDown, child: Text('OWN YOUR DREAM TEAM',
+          maxLines: 1, softWrap: false, textAlign: TextAlign.center,
+          style: GoogleFonts.cinzel(color: gold, fontSize: 16, letterSpacing: 2,
+              fontWeight: FontWeight.w700))),
+    ]);
   }
-
-  // ==========================================
-  // LOADING SECTION
-  // ==========================================
 
   Widget _buildLoadingSection() {
-    return SizedBox(width: 230, child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(width: 44, height: 44, child: CustomPaint(painter: _HammerLoaderPainter(_progress))),
-        const SizedBox(height: 3),
-        Text('${(_progress * 100).round()}%', style: GoogleFonts.robotoMono(
-            color: gold, fontSize: 14, height: 1.1, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 4),
-        FittedBox(fit: BoxFit.scaleDown, child: Text('CONNECTING TO THE ARENA...',
-            style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 15,
-                fontWeight: FontWeight.w700, letterSpacing: 1))),
-      ],
-    ));
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(width: 220, height: 10,
+        padding: const EdgeInsets.all(1.5),
+        decoration: BoxDecoration(color: const Color(0xFF102D49),
+            //border: Border.all(color: gold)),
+            border: Border.all(
+              color: const Color(0xFFA9B7C9),
+            )),
+        child: Align(alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(widthFactor: _progress, heightFactor: 1,
+                child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+                  begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                  // colors: [Color(0xFFFFF0BC), Color(0xFFDDB44F), Color(0xFFC99B40)],
+                  colors: [
+                    Color(0xFFFFFFFF),
+                    Color(0xFFF0F4F8),
+                    Color(0xFFD7E0EB),
+                  ],
+                ))))),
+      ),
+      const SizedBox(height: 12),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 30,
+              height: 12,
+              child: CustomPaint(
+                painter: _LoadingCaptionFlourishPainter(),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'CONNECTING TO THE ARENA',
+              maxLines: 1,
+              softWrap: false,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.rajdhani(
+                //color: gold,
+                color: Colors.white,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1,
+              ),
+            ),
+            const SizedBox(width: 6),
+            const SizedBox(
+              width: 30,
+              height: 12,
+              child: CustomPaint(
+                painter: _LoadingCaptionFlourishPainter(mirror: true),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ]);
   }
 }
-
-class _HammerLoaderPainter extends CustomPainter {
-  final double progress;
-  const _HammerLoaderPainter(this.progress);
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.translate(size.width / 2, size.height / 2);
-    canvas.scale(size.shortestSide / 88);
-    const center = Offset.zero;
-    canvas.drawCircle(center, 40, Paint()..color = const Color(0xFF102D49));
-    final ring = Paint()..style = PaintingStyle.stroke..strokeWidth = 6
-      ..strokeCap = StrokeCap.round..color = const Color(0xFF294561);
-    canvas.drawCircle(center, 40, ring);
-    ring.color = const Color(0xFFF4D58B);
-    if (progress > 0) {
-      canvas.drawArc(Rect.fromCircle(center: center, radius: 40), -math.pi / 2,
-          2 * math.pi * progress, false, ring);
-    }
-    final dots = Paint()..color = const Color(0x80BFA56A);
-    for (var i = 0; i < 48; i++) {
-      final angle = i * 2 * math.pi / 48;
-      canvas.drawCircle(Offset(33 * math.cos(angle), 33 * math.sin(angle)), .8, dots);
-    }
-    canvas.rotate(-math.pi / 4);
-    canvas.scale(0.80); // Approx. 18 px hammer on the 44 px canvas.
-    final hammer = Paint()..shader = const LinearGradient(colors: [
-      Color(0xFFFFF0BC), Color(0xFFDDB44F), Color(0xFF977025)
-    ]).createShader(const Rect.fromLTWH(-22, -24, 44, 48));
-    for (final rect in [const Rect.fromLTWH(-4, -8, 8, 32),
-      const Rect.fromLTWH(-17, -21, 34, 16),
-      const Rect.fromLTWH(-21, -24, 8, 22),
-      const Rect.fromLTWH(13, -24, 8, 22)]) {
-      canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(2)), hammer);
-    }
-    canvas.restore();
-  }
-  @override
-  bool shouldRepaint(covariant _HammerLoaderPainter oldDelegate) => oldDelegate.progress != progress;
-}
-
-// ==========================================
-// FRANCHISE DATA MODEL
-// ==========================================
 
 class _Franchise {
   final String acronym;
   final String fullName;
   final String image;
   final Color color;
-
-  const _Franchise(
-      this.acronym,
-      this.fullName,
-      this.image,
-      this.color,
-      );
+  const _Franchise(this.acronym, this.fullName, this.image, this.color);
 }
 
-// ==========================================
-// F3 - ROYAL RIBBON PAINTER
-// ==========================================
-class _RoyalRibbonPainter extends CustomPainter {
+// F8: clipped opposite corners and mirrored 3px accents.
+class _F8ContainerPainter extends CustomPainter {
   final Color color;
-  const _RoyalRibbonPainter(this.color);
+  final bool reverse;
+  const _F8ContainerPainter(this.color, this.reverse);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final path = Path()
-      ..moveTo(1.5, 1.5)
-      ..lineTo(w - 1.5, 1.5)
-      ..lineTo(w - 9, h / 2)
-      ..lineTo(w - 1.5, h - 1.5)
-      ..lineTo(1.5, h - 1.5)
-      ..lineTo(9, h / 2)
-      ..close();
     canvas.save();
-    canvas.clipRect(Offset.zero & size);
-    canvas.drawPath(path, Paint()..color = const Color(0xFF19466B));
-    canvas.drawPath(path, Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..strokeJoin = StrokeJoin.round);
+    if (reverse) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+    const inset = 1.5;
+    const cut = 12.0;
+    final w = size.width - inset;
+    final h = size.height - inset;
+    final path = Path()
+      ..moveTo(inset + cut, inset)
+      ..lineTo(w, inset)
+      ..lineTo(w, h - cut)
+      ..lineTo(w - cut, h)
+      ..lineTo(inset, h)
+      ..lineTo(inset, inset + cut)
+      ..close();
+    canvas.drawPath(path, Paint()..color = const Color(0xFF082F5D));
+    canvas.drawPath(path, Paint()..color = color..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5..strokeJoin = StrokeJoin.round);
+    final accent = Paint()..color = color..style = PaintingStyle.stroke
+      ..strokeWidth = 3..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(Path()..moveTo(inset, inset + cut + 4)
+      ..lineTo(inset, inset + cut)..lineTo(inset + cut, inset)
+      ..lineTo(inset + cut + 12, inset), accent);
+    canvas.drawPath(Path()..moveTo(w, h - cut - 4)
+      ..lineTo(w, h - cut)..lineTo(w - cut, h)
+      ..lineTo(w - cut - 12, h), accent);
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _RoyalRibbonPainter oldDelegate) =>
-      oldDelegate.color != color;
+  bool shouldRepaint(covariant _F8ContainerPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.reverse != reverse;
+}
+
+class _FranchiseExtensionPainter extends CustomPainter {
+  final Color color;
+  final bool reverse;
+  const _FranchiseExtensionPainter(this.color, this.reverse);
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    if (reverse) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+    final w = size.width;
+    final h = size.height;
+    final path = Path()..moveTo(0.8, 0.8)..lineTo(w - 12, 0.8)
+      ..lineTo(w - 0.8, h / 2)..lineTo(w - 12, h - 0.8)
+      ..lineTo(0.8, h - 0.8)..close();
+    canvas.drawPath(path, Paint()..color = const Color(0xFF102D49));
+    canvas.drawPath(path, Paint()..color = color..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4..strokeJoin = StrokeJoin.round);
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant _FranchiseExtensionPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.reverse != reverse;
+}
+
+class _DL1DividerPainter extends CustomPainter {
+  const _DL1DividerPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    const gold = Color(0xFFF4D58B);
+    final x = size.width / 2;
+    final y = size.height / 2;
+    final left = Paint()..strokeWidth = 1.2..strokeCap = StrokeCap.round
+      ..shader = const LinearGradient(colors: [Color(0x00F4D58B), gold])
+          .createShader(Rect.fromLTRB(0, 0, x - 24, size.height));
+    final right = Paint()..strokeWidth = 1.2..strokeCap = StrokeCap.round
+      ..shader = const LinearGradient(colors: [gold, Color(0x00F4D58B)])
+          .createShader(Rect.fromLTRB(x + 24, 0, size.width, size.height));
+    canvas.drawLine(Offset(0, y), Offset(x - 24, y), left);
+    canvas.drawLine(Offset(x + 24, y), Offset(size.width, y), right);
+    for (final dx in [-14.0, 0.0, 14.0]) {
+      final r = dx == 0 ? 5.0 : 2.5;
+      final cx = x + dx;
+      canvas.drawPath(Path()..moveTo(cx, y - r)..lineTo(cx + r, y)
+        ..lineTo(cx, y + r)..lineTo(cx - r, y)..close(), Paint()..color = gold);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _DL1DividerPainter oldDelegate) => false;
+}
+
+
+// Symmetrical gold line-and-diamond ornaments for the loading caption.
+class _LoadingCaptionFlourishPainter extends CustomPainter {
+  final bool mirror;
+  const _LoadingCaptionFlourishPainter({this.mirror = false});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    //const gold = Color(0xFFF4D58B);
+    const white = Colors.white;
+
+    canvas.save();
+    if (mirror) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+    final y = size.height / 2;
+    final diamondX = size.width - 4;
+    final radius = size.height * .28;
+    final lineEnd = diamondX - radius - 2;
+
+    final line = Paint()
+      ..shader = const LinearGradient(
+        //colors: [Color(0x00F4D58B), gold],
+        colors: [Color(0x00FFFFFF), white],
+      ).createShader(Rect.fromLTWH(0, 0, lineEnd, size.height))
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawLine(Offset(0, y), Offset(lineEnd, y), line);
+
+    final diamond = Path()
+      ..moveTo(diamondX, y - radius)
+      ..lineTo(diamondX + radius, y)
+      ..lineTo(diamondX, y + radius)
+      ..lineTo(diamondX - radius, y)
+      ..close();
+    //canvas.drawPath(diamond, Paint()..color = gold);
+    canvas.drawPath(diamond, Paint()..color = white);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _LoadingCaptionFlourishPainter oldDelegate) =>
+      oldDelegate.mirror != mirror;
 }

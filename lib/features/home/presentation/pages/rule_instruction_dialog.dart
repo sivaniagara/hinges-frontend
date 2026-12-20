@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hinges_frontend/core/presentation/widgets/cancel_header.dart';
-import 'package:hinges_frontend/core/utils/app_images.dart';
+import 'package:hinges_frontend/features/home/presentation/pages/home_screen.dart'
+    show AuctionModeEnum, AuctionModePalette, HomeFunctionalIcons;
 
+/// RI1 — Mini Auction Lite rule instructions.
+/// X: shared rule-book icon and matching gold.
+/// Y: safe, scrollable, responsive layout.
+/// Z: exact Mini Auction Lite palette from the Home Screen.
 class RuleInstructionDialog extends StatelessWidget {
   final String title;
   final String description;
@@ -13,186 +18,229 @@ class RuleInstructionDialog extends StatelessWidget {
     required this.description,
   });
 
+  static const gold = Color(0xFFF4D58B);
+
+  static const List<_RuleSection> _sections = [
+    _RuleSection(
+      title: 'GENERAL ALLOCATION',
+      icon: Icons.group_work_rounded,
+      rules: [
+        'Each user will be randomly assigned a franchise upon entering the auction room.',
+        'The total purse spent and the combined ratings of pre-selected players will be the same for all users.',
+      ],
+    ),
+    _RuleSection(
+      title: 'PURSE & BIDDING',
+      icon: Icons.gavel_rounded,
+      rules: [
+        'Each user will have a remaining purse of ₹25 crore for the auction.',
+        'Each successful bid increases the current price by ₹0.25 crore (₹25 lakh).',
+        "The auctioneer's decision is final.",
+        'Users cannot bid beyond their remaining purse.',
+      ],
+    ),
+    _RuleSection(
+      title: 'SQUAD BUILDING (5 EMPTY SLOTS)',
+      icon: Icons.groups_rounded,
+      rules: [
+        'Fill 5 slots: 1 batsman, 1 wicket-keeper, 2 all-rounders and 1 bowler.',
+        'Player categories: 2 Indian Capped Players (ICP), 2 Foreign Players (FP) and 1 Indian Uncapped Player (IUP).',
+        'The completed squad must include all four bowling variations across its all-rounders and bowlers: Right Arm Fast (RAF), Left Arm Fast (LAF), Right Arm Spin (RAS) and Left Arm Spin (LAS). Any two are already filled; complete the remaining two during the auction.',
+        'Users cannot bid for players when the corresponding squad slots are already filled.',
+      ],
+    ),
+    _RuleSection(
+      title: 'ROUNDS & STRATEGY',
+      icon: Icons.layers_rounded,
+      rules: [
+        'The auction consists of 5 rounds. The first four are the Batsmen, Wicket-Keepers, All-Rounders and Bowlers Sets, in randomized order. Round 5 is always the Accelerated Set.',
+        'View upcoming players in the "PLAYERS SET" to plan your strategy.',
+        'View a franchise squad by tapping its logo in the auction room.',
+      ],
+    ),
+    _RuleSection(
+      title: 'QUALIFICATION & WINNING',
+      icon: Icons.emoji_events_rounded,
+      rules: [
+        'Users must satisfy ALL criteria to qualify for the final rankings.',
+        'Qualified users are ranked in descending order of their final squad ratings.',
+        'Tie-breakers: If final squad ratings are equal, the higher remaining purse ranks first. If both are equal, the higher rating of the highest-rated Indian Capped Player (ICP) determines the ranking.',
+      ],
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    // Categorizing rules based on the content provided
-    final sections = [
-      _RuleSection(
-        title: 'GENERAL ALLOCATION',
-        icon: Icons.group_work_rounded,
-        rules: [
-          'Users will be allocated with a random franchise while entering the auction room.',
-          'The cumulative purse spent & ratings of pre-picked players will be same for all users.',
-        ],
-      ),
-      _RuleSection(
-        title: 'PURSE & BIDDING',
-        icon: Icons.account_balance_wallet_rounded,
-        rules: [
-          'Each user will be allocated with a purse of 25 Crores for the entire auction.',
-          'Each bid or padel raised will be considered as 0.25 Crores.',
-          "The auctioneer's decision is final.",
-          'Users cannot bid beyond their remaining purse amount.',
-        ],
-      ),
-      _RuleSection(
-        title: 'SQUAD BUILDING (5 EMPTY SLOTS)',
-        icon: Icons.groups_rounded,
-        rules: [
-          '1 Batsman, 1 Wicket-Keeper, 2 All-Rounders, 1 Bowler.',
-          'Player Types: 2 Indian Capped (ICP), 2 Foreign (FP), 1 Indian Uncapped (IUP).',
-          'Bowler Criteria: 1 Right Arm Spin and 1 Left Arm Fast (among the 2 AR & 1 BWL).',
-          'Users cannot bid for players when respective slots are already filled.',
-        ],
-      ),
-      _RuleSection(
-        title: 'ROUNDS & STRATEGY',
-        icon: Icons.layers_rounded,
-        rules: [
-          'Total 4 Rounds: Batsmen Set, Wicket-Keepers Set, All-Rounders Set, Bowlers Set.',
-          'Upcoming players can be seen in the "PLAYERS SET" to plan strategies.',
-          'Franchise squads can be seen by clicking their logo in the auction room.',
-        ],
-      ),
-      _RuleSection(
-        title: 'QUALIFICATION & WINNING',
-        icon: Icons.emoji_events_rounded,
-        rules: [
-          'Users must satisfy ALL criteria to qualify for rankings.',
-          'Winners declared by highest rating order from qualified users.',
-          'Tie-breaker: Remaining purse amount will be compared.',
-        ],
-      ),
-    ];
+    final palette = AuctionModePalette.of(AuctionModeEnum.miniAuctionLite);
 
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.zero,
-      child: Container(
-        width: MediaQuery.of(context).size.width,
-        height: MediaQuery.of(context).size.height,
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            colors: [Color(0xFF800000), Color(0xFF4A0000)],
-            radius: 1.0,
+      child: SizedBox.expand(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(0, -0.5),
+              radius: 1.2,
+              colors: [palette.base, palette.dark],
+            ),
           ),
-        ),
-        child: Column(
-          children: [
-            const SizedBox(height: 10),
-            const CancelHeader(),
-            // Header Tag
-            IntrinsicWidth(
-              child: Container(
-                decoration: const BoxDecoration(
-                  image: DecorationImage(
-                    fit: BoxFit.fill,
-                    image: AssetImage(AppImages.redTag),
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 30),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Image.asset(AppImages.ruleBookIcon, width: 22),
-                      const SizedBox(width: 10),
-                      Text(
-                        title,
-                        style: GoogleFonts.oxanium(
-                          textStyle: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxHeight < 360;
+                final horizontal = constraints.maxWidth < 600 ? 12.0 : 20.0;
+                return Column(
+                  children: [
+                    SizedBox(height: compact ? 2 : 8),
+                    const CancelHeader(),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontal,
+                        vertical: compact ? 3 : 8,
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 480),
+                          child: SizedBox(
+                            width: double.infinity,
+                            height: compact ? 36 : 46,
+                            child: CustomPaint(
+                              painter: _RuleFramePainter(
+                                accent: gold,
+                                top: palette.base,
+                                bottom: palette.dark,
+                                cut: 11,
+                                doubleBorder: true,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 22,
+                                  vertical: 4,
+                                ),
+                                child: Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          HomeFunctionalIcons.ruleBook,
+                                          color: HomeFunctionalIcons.color,
+                                          size: 23,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Text(
+                                          title.toUpperCase(),
+                                          style: GoogleFonts.cinzel(
+                                            color: gold,
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.8,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      )
-                    ],
-                  ),
-                ),
-              ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 900),
+                          child: ListView.builder(
+                            padding: EdgeInsets.fromLTRB(
+                              horizontal, 4, horizontal, 12,
+                            ),
+                            itemCount: _sections.length,
+                            itemBuilder: (context, index) =>
+                                _buildSectionCard(_sections[index], palette),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-            const SizedBox(height: 10),
-            // Rules List
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                itemCount: sections.length,
-                itemBuilder: (context, index) {
-                  return _buildSectionCard(sections[index]);
-                },
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildSectionCard(_RuleSection section) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(15),
-                topRight: Radius.circular(15),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(section.icon, color: Colors.amber, size: 18),
-                const SizedBox(width: 10),
-                Text(
-                  section.title,
-                  style: GoogleFonts.oxanium(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.amber,
+  Widget _buildSectionCard(
+      _RuleSection section,
+      AuctionModePalette palette,
+      ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: CustomPaint(
+        painter: _RuleFramePainter(
+          accent: palette.accent,
+          top: palette.base,
+          bottom: palette.dark,
+          cut: 10,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(section.icon, color: gold, size: 21),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      section.title,
+                      style: GoogleFonts.rajdhani(
+                        color: gold,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+              Divider(
+                color: palette.accent.withValues(alpha: 0.45),
+                height: 16,
+                thickness: 0.8,
+              ),
+              ...section.rules.map((rule) => _buildRuleItem(rule, palette)),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: section.rules.map((rule) => _buildRuleItem(rule)).toList(),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildRuleItem(String rule) {
+  Widget _buildRuleItem(String rule, AuctionModePalette palette) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 6),
-            child: Icon(Icons.circle, color: Colors.white70, size: 6),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Icon(Icons.circle, color: palette.accent, size: 6),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               rule,
-              style: GoogleFonts.instrumentSans(
-                color: Colors.white.withValues(alpha: 0.9),
-                fontSize: 13,
-                height: 1.4,
+              style: GoogleFonts.rajdhani(
+                color: Colors.white,
+                fontSize: 15,
+                height: 1.35,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -207,9 +255,80 @@ class _RuleSection {
   final IconData icon;
   final List<String> rules;
 
-  _RuleSection({
+  const _RuleSection({
     required this.title,
     required this.icon,
     required this.rules,
   });
+}
+
+class _RuleFramePainter extends CustomPainter {
+  final Color accent;
+  final Color top;
+  final Color bottom;
+  final double cut;
+  final bool doubleBorder;
+
+  const _RuleFramePainter({
+    required this.accent,
+    required this.top,
+    required this.bottom,
+    required this.cut,
+    this.doubleBorder = false,
+  });
+
+  Path _outline(Rect r, double corner) {
+    final c = corner.clamp(0.0, r.shortestSide / 2).toDouble();
+    return Path()
+      ..moveTo(r.left + c, r.top)
+      ..lineTo(r.right - c, r.top)
+      ..lineTo(r.right, r.top + c)
+      ..lineTo(r.right, r.bottom - c)
+      ..lineTo(r.right - c, r.bottom)
+      ..lineTo(r.left + c, r.bottom)
+      ..lineTo(r.left, r.bottom - c)
+      ..lineTo(r.left, r.top + c)
+      ..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 2 || size.height <= 2) return;
+    final rect = Offset.zero & size;
+    final outline = _outline(rect.deflate(1), cut);
+    canvas.drawPath(
+      outline,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [top, bottom],
+        ).createShader(rect),
+    );
+    canvas.drawPath(
+      outline,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+
+    if (doubleBorder && size.shortestSide > 10) {
+      canvas.drawPath(
+        _outline(rect.deflate(5), cut - 2),
+        Paint()
+          ..color = accent.withValues(alpha: 0.65)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.7,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RuleFramePainter oldDelegate) =>
+      oldDelegate.accent != accent ||
+          oldDelegate.top != top ||
+          oldDelegate.bottom != bottom ||
+          oldDelegate.cut != cut ||
+          oldDelegate.doubleBorder != doubleBorder;
 }
