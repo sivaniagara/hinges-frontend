@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -90,6 +92,59 @@ void updateFeedbackSettings({bool? sound, bool? vibration}) {
   if (vibration != null) _isVibrationEnabled = vibration;
 }
 
+// V — COMMON SCREEN FEEDBACK
+// Use through franchise allocation, not during the separate auction game.
+// Call once per valid tap. Both settings are checked independently.
+// V4 and V5 use the existing click asset as a temporary fallback.
+enum CommonButtonFeedback {
+  navigation, // V1
+  standard, // V2
+  selection, // V3
+  confirmation, // V4
+  unavailable, // V5
+}
+
+void playCommonButtonFeedback([
+  CommonButtonFeedback type = CommonButtonFeedback.standard,
+]) {
+  if (_isVibrationEnabled) {
+    unawaited(_playCommonButtonVibration());
+  }
+  if (!_isSoundEnabled) return;
+
+  final source = tapSound;
+  if (source == null) return;
+
+  final volume = switch (type) {
+    CommonButtonFeedback.navigation => 0.35,
+    CommonButtonFeedback.standard => 0.50,
+    CommonButtonFeedback.selection => 0.70,
+    CommonButtonFeedback.confirmation => 0.75,
+    CommonButtonFeedback.unavailable => 0.40,
+  };
+  _playCommonButtonSound(source, volume);
+}
+
+Future<void> _playCommonButtonVibration() async {
+  try {
+    if (await Vibration.hasVibrator() && _isVibrationEnabled) {
+      await Vibration.vibrate(duration: 25);
+    }
+  } catch (error) {
+    debugPrint('Common button vibration unavailable: $error');
+  }
+}
+
+void _playCommonButtonSound(AudioSource source, double volume) {
+  try {
+    if (!_isSoundEnabled) return;
+    soloud.play(source, volume: volume, paused: false);
+  } catch (error) {
+    debugPrint('Common button sound playback failed: $error');
+  }
+}
+
+// Legacy functions below retain the original gameplay and caller behavior.
 void playTap() {
   if (_isVibrationEnabled) {
     Vibration.vibrate(duration: 50);

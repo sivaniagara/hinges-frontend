@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hinges_frontend/core/presentation/widgets/cancel_header.dart';
+import 'package:hinges_frontend/core/utils/so_loud.dart';
 import 'package:hinges_frontend/features/home/presentation/pages/home_screen.dart'
     show AuctionModeEnum, AuctionModePalette, HomeFunctionalIcons;
 
@@ -11,11 +14,15 @@ import 'package:hinges_frontend/features/home/presentation/pages/home_screen.dar
 class RuleInstructionDialog extends StatelessWidget {
   final String title;
   final String description;
+  // V: false by default to protect all active-game dialog callers.
+  // Set true only from the common/pre-game flow before auction gameplay begins.
+  final bool useCommonFeedback;
 
   const RuleInstructionDialog({
     super.key,
     required this.title,
     required this.description,
+    this.useCommonFeedback = false,
   });
 
   static const gold = Color(0xFFF4D58B);
@@ -92,63 +99,25 @@ class RuleInstructionDialog extends StatelessWidget {
                 final horizontal = constraints.maxWidth < 600 ? 12.0 : 20.0;
                 return Column(
                   children: [
-                    SizedBox(height: compact ? 2 : 8),
-                    const CancelHeader(),
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: horizontal,
-                        vertical: compact ? 3 : 8,
-                      ),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 480),
-                          child: SizedBox(
-                            width: double.infinity,
+                    if (useCommonFeedback)
+                      _buildPreGameHeader(context, palette)
+                    else ...[
+                      // Preserve the original in-game CancelHeader callback.
+                      SizedBox(height: compact ? 2 : 8),
+                      const CancelHeader(),
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: horizontal,
+                          vertical: compact ? 3 : 8,
+                        ),
+                        child: Center(
+                          child: _buildTitle(
+                            palette,
                             height: compact ? 36 : 46,
-                            child: CustomPaint(
-                              painter: _RuleFramePainter(
-                                accent: gold,
-                                top: palette.base,
-                                bottom: palette.dark,
-                                cut: 11,
-                                doubleBorder: true,
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 22,
-                                  vertical: 4,
-                                ),
-                                child: Center(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          HomeFunctionalIcons.ruleBook,
-                                          color: HomeFunctionalIcons.color,
-                                          size: 23,
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Text(
-                                          title.toUpperCase(),
-                                          style: GoogleFonts.cinzel(
-                                            color: gold,
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 0.8,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                     Expanded(
                       child: Center(
                         child: ConstrainedBox(
@@ -168,6 +137,93 @@ class RuleInstructionDialog extends StatelessWidget {
                 );
               },
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // W / X: the common pre-game header uses symmetric side space.
+  // Game callers retain their existing CancelHeader and dismissal path.
+  Widget _buildPreGameHeader(BuildContext context, AuctionModePalette palette) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: SizedBox(
+        height: 54,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final side = math.min(50.0, constraints.maxWidth * .22);
+            return Row(
+              children: [
+                SizedBox(width: side),
+                Expanded(
+                  child: Center(child: _buildTitle(palette, height: 38)),
+                ),
+                Semantics(
+                  button: true,
+                  label: 'Close rule instructions',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      // This branch can only be built with the explicit opt-in.
+                      playCommonButtonFeedback(CommonButtonFeedback.navigation);
+                      Navigator.of(context).pop();
+                    },
+                    child: SizedBox(
+                      width: side,
+                      height: 50,
+                      child: Icon(Icons.close_rounded,
+                          color: gold, size: math.min(40.0, side)),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTitle(AuctionModePalette palette, {required double height}) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 480),
+      child: SizedBox(
+        width: double.infinity,
+        height: height,
+        child: CustomPaint(
+          painter: _InstructionHn2Painter(palette),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final inset = math.min(32.0, constraints.maxWidth * .13);
+              return Padding(
+                padding: EdgeInsets.symmetric(horizontal: inset, vertical: 4),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(HomeFunctionalIcons.ruleBook,
+                            color: HomeFunctionalIcons.color, size: 23),
+                        const SizedBox(width: 10),
+                        Text(
+                          title.toUpperCase(),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: GoogleFonts.cinzel(
+                            color: gold,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -199,7 +255,7 @@ class RuleInstructionDialog extends StatelessWidget {
                   Expanded(
                     child: Text(
                       section.title,
-                      style: GoogleFonts.rajdhani(
+                      style: GoogleFonts.oxanium(
                         color: gold,
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
@@ -236,7 +292,7 @@ class RuleInstructionDialog extends StatelessWidget {
           Expanded(
             child: Text(
               rule,
-              style: GoogleFonts.rajdhani(
+              style: GoogleFonts.montserrat(
                 color: Colors.white,
                 fontSize: 15,
                 height: 1.35,
@@ -267,14 +323,12 @@ class _RuleFramePainter extends CustomPainter {
   final Color top;
   final Color bottom;
   final double cut;
-  final bool doubleBorder;
 
   const _RuleFramePainter({
     required this.accent,
     required this.top,
     required this.bottom,
     required this.cut,
-    this.doubleBorder = false,
   });
 
   Path _outline(Rect r, double corner) {
@@ -313,15 +367,7 @@ class _RuleFramePainter extends CustomPainter {
         ..strokeWidth = 1.4,
     );
 
-    if (doubleBorder && size.shortestSide > 10) {
-      canvas.drawPath(
-        _outline(rect.deflate(5), cut - 2),
-        Paint()
-          ..color = accent.withValues(alpha: 0.65)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.7,
-      );
-    }
+
   }
 
   @override
@@ -329,6 +375,95 @@ class _RuleFramePainter extends CustomPainter {
       oldDelegate.accent != accent ||
           oldDelegate.top != top ||
           oldDelegate.bottom != bottom ||
-          oldDelegate.cut != cut ||
-          oldDelegate.doubleBorder != doubleBorder;
+          oldDelegate.cut != cut;
+}
+
+// W — HN2 header, retaining the approved MAL background and gold accents.
+class _InstructionHn2Painter extends CustomPainter {
+  final AuctionModePalette palette;
+  const _InstructionHn2Painter(this.palette);
+  Color get accent => RuleInstructionDialog.gold;
+  Color get base => palette.base;
+  Color get dark => palette.dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    if (w < 32 || h < 12) return;
+
+    final notch = (h * .19).clamp(2.0, w * .08).toDouble();
+    final step = h * .22;
+    final left = 1.0;
+    final right = w - 1;
+    final top = 1.0;
+    final bottom = h - 1;
+
+    final outer = Path()
+      ..moveTo(left, top)
+      ..lineTo(right, top)
+      ..lineTo(right, top + step)
+      ..lineTo(right - notch, top + step)
+      ..lineTo(right - notch, bottom - step)
+      ..lineTo(right, bottom - step)
+      ..lineTo(right, bottom)
+      ..lineTo(left, bottom)
+      ..lineTo(left, bottom - step)
+      ..lineTo(left + notch, bottom - step)
+      ..lineTo(left + notch, top + step)
+      ..lineTo(left, top + step)
+      ..close();
+
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [base, dark],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.miter,
+    );
+
+    // W: slim upper and lower inset rails.
+    final railInset = (h * .50).clamp(5.0, w * .20).toDouble();
+    final railY = h * .14;
+    final railPaint = Paint()
+      ..color = accent.withValues(alpha: .78)
+      ..strokeWidth = .65;
+    canvas.drawLine(
+      Offset(railInset, railY),
+      Offset(w - railInset, railY),
+      railPaint,
+    );
+    canvas.drawLine(
+      Offset(railInset, h - railY),
+      Offset(w - railInset, h - railY),
+      railPaint,
+    );
+
+    // Matching vertical championship accents.
+    final sideX = left + notch + h * .13;
+    final sidePaint = Paint()
+      ..color = RuleInstructionDialog.gold
+      ..strokeWidth = 2.1
+      ..strokeCap = StrokeCap.round;
+    for (final x in [sideX, w - sideX]) {
+      canvas.drawLine(
+        Offset(x, h * .27),
+        Offset(x, h * .73),
+        sidePaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _InstructionHn2Painter oldDelegate) => oldDelegate.palette != palette;
 }

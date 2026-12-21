@@ -26,7 +26,7 @@ class AuctionInfoDialog extends StatelessWidget {
         child: CustomPaint(
           painter: _ChampionshipInfoPainter(palette),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -83,44 +83,57 @@ class AuctionInfoDialog extends StatelessWidget {
 
   Widget _buildRow(IconData icon, String label, String value,
       {bool showDivider = true}) {
+    // Y: allow long labels and values to wrap rather than shrinking each
+    // text independently. All four rows use the same nominal font sizes.
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
-          child: Row(children: [
-            SizedBox(width: 20, height: 20,
-                child: Icon(icon, size: 18, color: accent)),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: GoogleFonts.rajdhani(
-                      color: Colors.white, fontSize: 13,
-                      fontWeight: FontWeight.w700, letterSpacing: 0.8,
-                    ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: Icon(icon, size: 18, color: accent),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.left,
+                  softWrap: true,
+                  style: GoogleFonts.montserrat(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Align(
-              alignment: Alignment.centerRight,
-              child: FittedBox(fit: BoxFit.scaleDown,
-                  child: Text(value, maxLines: 1, softWrap: false, style: GoogleFonts.robotoCondensed(
-                      color: accent, fontSize: 13,
-                      fontWeight: FontWeight.w700, letterSpacing: 0.5))),
-            )),
-          ]),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.right,
+                  softWrap: true,
+                  style: GoogleFonts.robotoCondensed(
+                    color: accent,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        if (showDivider) Divider(color: accent.withValues(alpha: 0.25),
-            thickness: 0.7, height: 1),
+        if (showDivider)
+          Divider(
+            color: accent.withValues(alpha: 0.25),
+            thickness: 0.7,
+            height: 1,
+          ),
       ],
     );
   }
@@ -130,11 +143,13 @@ class _ChampionshipInfoPainter extends CustomPainter {
   final AuctionModePalette palette;
   const _ChampionshipInfoPainter(this.palette);
   Color get accent => palette.accent;
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     const cut = 14.0;
-    final path = Path()..moveTo(cut, 1)..lineTo(w-cut, 1)..lineTo(w-1, cut)
+    final path = Path()
+      ..moveTo(cut, 1)..lineTo(w-cut, 1)..lineTo(w-1, cut)
       ..lineTo(w-1, h-cut)..lineTo(w-cut, h-1)..lineTo(cut, h-1)
       ..lineTo(1, h-cut)..lineTo(1, cut)..close();
     canvas.drawPath(path, Paint()..shader = LinearGradient(
@@ -158,30 +173,95 @@ class _ChampionshipInfoPainter extends CustomPainter {
   bool shouldRepaint(covariant _ChampionshipInfoPainter oldDelegate) => oldDelegate.palette != palette;
 }
 
+/// W — approved HN2 header, preserving the active Z mode palette.
 class _InfoTitlePainter extends CustomPainter {
   final AuctionModePalette palette;
   const _InfoTitlePainter(this.palette);
+
   Color get accent => palette.accent;
+  Color get base => palette.base;
+  Color get dark => palette.dark;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final outer = Path()..moveTo(1,h/2)..lineTo(17,1)..lineTo(w-17,1)
-      ..lineTo(w-1,h/2)..lineTo(w-17,h-1)..lineTo(17,h-1)..close();
-    canvas.drawPath(outer, Paint()..shader = LinearGradient(
-      begin: Alignment.topCenter, end: Alignment.bottomCenter,
-      colors: [palette.base, palette.dark],
-    ).createShader(Offset.zero & size));
-    canvas.drawPath(outer, Paint()..color = accent..style = PaintingStyle.stroke..strokeWidth = 1.5);
-    final inner = Path()..moveTo(8,h/2)..lineTo(21,5)..lineTo(w-21,5)
-      ..lineTo(w-8,h/2)..lineTo(w-21,h-5)..lineTo(21,h-5)..close();
-    canvas.drawPath(inner, Paint()..color = accent..style = PaintingStyle.stroke..strokeWidth = 0.6);
-    for (final x in [25.0,w-25]) {
-      final y = h/2;
-      canvas.drawPath(Path()..moveTo(x,y-4)..lineTo(x+4,y)..lineTo(x,y+4)
-        ..lineTo(x-4,y)..close(), Paint()..color = accent);
+    final w = size.width;
+    final h = size.height;
+    if (w < 32 || h < 12) return;
+
+    final notch = (h * .19).clamp(2.0, w * .08).toDouble();
+    final step = h * .22;
+    final left = 1.0;
+    final right = w - 1;
+    final top = 1.0;
+    final bottom = h - 1;
+
+    final outer = Path()
+      ..moveTo(left, top)
+      ..lineTo(right, top)
+      ..lineTo(right, top + step)
+      ..lineTo(right - notch, top + step)
+      ..lineTo(right - notch, bottom - step)
+      ..lineTo(right, bottom - step)
+      ..lineTo(right, bottom)
+      ..lineTo(left, bottom)
+      ..lineTo(left, bottom - step)
+      ..lineTo(left + notch, bottom - step)
+      ..lineTo(left + notch, top + step)
+      ..lineTo(left, top + step)
+      ..close();
+
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [base, dark],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.miter,
+    );
+
+    // W: slim upper and lower inset rails.
+    final railInset = (h * .50).clamp(5.0, w * .20).toDouble();
+    final railY = h * .14;
+    final railPaint = Paint()
+      ..color = accent.withValues(alpha: .78)
+      ..strokeWidth = .65;
+    canvas.drawLine(
+      Offset(railInset, railY),
+      Offset(w - railInset, railY),
+      railPaint,
+    );
+    canvas.drawLine(
+      Offset(railInset, h - railY),
+      Offset(w - railInset, h - railY),
+      railPaint,
+    );
+
+    // Matching vertical championship accents.
+    final sideX = left + notch + h * .13;
+    final sidePaint = Paint()
+      ..color = palette.accent
+      ..strokeWidth = 2.1
+      ..strokeCap = StrokeCap.round;
+    for (final x in [sideX, w - sideX]) {
+      canvas.drawLine(
+        Offset(x, h * .27),
+        Offset(x, h * .73),
+        sidePaint,
+      );
     }
   }
+
   @override
-  bool shouldRepaint(covariant _InfoTitlePainter oldDelegate) => oldDelegate.palette != palette;
+  bool shouldRepaint(covariant _InfoTitlePainter oldDelegate) =>
+      oldDelegate.palette != palette;
 }
+

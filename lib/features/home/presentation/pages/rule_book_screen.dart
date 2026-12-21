@@ -1,10 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/so_loud.dart';
 import 'package:hinges_frontend/features/home/presentation/pages/home_screen.dart'
     show AuctionModeEnum, AuctionModePalette, HomeFunctionalIcons;
 
@@ -123,69 +125,93 @@ class _RuleBookHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 54,
-      width: double.infinity,
-      child: Row(
-        children: [
-          const SizedBox(width: 56),
-          Expanded(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 280),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 38,
-                  child: CustomPaint(
-                    painter: _InfoTitlePainter(),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32),
-                      child: Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(HomeFunctionalIcons.ruleBook,
-                                  color: HomeFunctionalIcons.color, size: 25),
-                              const SizedBox(width: 7),
-                              Text(
-                                'RULE BOOK',
-                                maxLines: 1,
-                                softWrap: false,
-                                style: GoogleFonts.cinzel(
-                                  color: AppTheme.borderGold,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
+    // W + X + Y: same geometry and safe-area spacing as Settings.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: SizedBox(
+        height: 54,
+        width: double.infinity,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final side = math.min(50.0, constraints.maxWidth * .22);
+            return Row(
+              children: [
+                SizedBox(width: side),
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 280),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 38,
+                        child: CustomPaint(
+                          painter: _InfoTitlePainter(),
+                          child: LayoutBuilder(
+                            builder: (context, headerConstraints) {
+                              final inset = math.min(
+                                32.0, headerConstraints.maxWidth * .13,
+                              );
+                              return Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: inset, vertical: 4,
                                 ),
-                              ),
-                            ],
+                                child: Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(HomeFunctionalIcons.ruleBook,
+                                            color: HomeFunctionalIcons.color, size: 25),
+                                        const SizedBox(width: 7),
+                                        Text(
+                                          'RULE BOOK',
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: GoogleFonts.cinzel(
+                                            color: AppTheme.borderGold,
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 56,
-            child: Padding(
-              padding: const EdgeInsets.only(right: 5),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => context.pop(),
-                child: const SizedBox(
-                  width: 50,
+                SizedBox(
+                  width: side,
                   height: 50,
-                  child: Icon(Icons.home_outlined,
-                      size: 50, color: AppTheme.borderGold),
+                  child: Semantics(
+                    button: true,
+                    label: 'Home',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        playCommonButtonFeedback(CommonButtonFeedback.navigation);
+                        context.pop();
+                      },
+                      child: Center(
+                        child: Icon(
+                          Icons.home_outlined,
+                          size: math.min(40.0, side),
+                          color: AppTheme.borderGold,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
-        ],
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -266,12 +292,38 @@ class _RuleCardState extends State<RuleCard>
 
   void _handleTap() {
     if (widget.isLocked) {
-      HapticFeedback.mediumImpact();
+      playCommonButtonFeedback(CommonButtonFeedback.unavailable);
       _shakeController.forward(from: 0);
       return;
     }
 
-    widget.onTap?.call();
+    final onTap = widget.onTap;
+    if (onTap == null) return;
+    playCommonButtonFeedback(CommonButtonFeedback.navigation);
+    onTap();
+  }
+
+  // Y: all cards reserve identical natural label dimensions. Hidden
+  // references affect layout only, not paint, interaction or semantics.
+  Widget _sharedLabel(String label, List<String> references, TextStyle style) {
+    return Stack(
+      alignment: Alignment.centerLeft,
+      children: [
+        for (final text in {...references, label})
+          Visibility(
+            visible: text == label,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: Text(
+              text,
+              maxLines: 1,
+              softWrap: false,
+              style: style,
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -285,7 +337,7 @@ class _RuleCardState extends State<RuleCard>
     final accent = palette.accent;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: _handleTap,
+      onTap: widget.isLocked || widget.onTap != null ? _handleTap : null,
       child: AnimatedBuilder(
         animation: _shakeAnimation,
         builder: (context, child) => Transform.translate(
@@ -345,25 +397,22 @@ class _RuleCardState extends State<RuleCard>
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
+                                    _sharedLabel(
                                       widget.title1,
-                                      maxLines: 1,
-                                      softWrap: false,
-                                      style: GoogleFonts.cinzel(
+                                      const ['MINI AUCTION', 'MEGA AUCTION'],
+                                      GoogleFonts.cinzel(
                                         color: Colors.white,
                                         fontSize: compact ? 14 : 16,
                                         fontWeight: FontWeight.w800,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
-                                    Text(
+                                    _sharedLabel(
                                       widget.title2,
-                                      maxLines: 1,
-                                      softWrap: false,
-                                      style: GoogleFonts.rajdhani(
+                                      const ['LITE', 'PRO'],
+                                      GoogleFonts.russoOne(
                                         color: accent,
                                         fontSize: compact ? 23 : 28,
-                                        fontWeight: FontWeight.w700,
                                         letterSpacing: 1.6,
                                         height: 1,
                                       ),
@@ -373,7 +422,7 @@ class _RuleCardState extends State<RuleCard>
                                       'RULE BOOK',
                                       maxLines: 1,
                                       softWrap: false,
-                                      style: GoogleFonts.rajdhani(
+                                      style: GoogleFonts.oxanium(
                                         color: Colors.white70,
                                         fontSize: compact ? 12 : 13,
                                         fontWeight: FontWeight.w700,
@@ -465,26 +514,90 @@ class _HomeTilePainter extends CustomPainter {
   bool shouldRepaint(covariant _HomeTilePainter oldDelegate) => oldDelegate.base != base || oldDelegate.accent != accent || oldDelegate.dark != dark;
 }
 
+// W — approved HN2 header, matching the common screens.
 class _InfoTitlePainter extends CustomPainter {
+  Color get accent => AppTheme.borderGold;
+  static const base = Color(0xFF19466B);
+  static const dark = Color(0xFF061C38);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final outer = Path()..moveTo(1,h/2)..lineTo(17,1)..lineTo(w-17,1)
-      ..lineTo(w-1,h/2)..lineTo(w-17,h-1)..lineTo(17,h-1)..close();
-    canvas.drawPath(outer, Paint()..shader = const LinearGradient(
-      begin: Alignment.topCenter, end: Alignment.bottomCenter,
-      colors: [Color(0xFF19466B), Color(0xFF061C38)],
-    ).createShader(Offset.zero & size));
-    canvas.drawPath(outer, Paint()..color = AppTheme.borderGold..style = PaintingStyle.stroke..strokeWidth = 1.5);
-    final inner = Path()..moveTo(8,h/2)..lineTo(21,5)..lineTo(w-21,5)
-      ..lineTo(w-8,h/2)..lineTo(w-21,h-5)..lineTo(21,h-5)..close();
-    canvas.drawPath(inner, Paint()..color = AppTheme.borderGold..style = PaintingStyle.stroke..strokeWidth = 0.6);
-    for (final x in [25.0,w-25]) {
-      final y = h/2;
-      canvas.drawPath(Path()..moveTo(x,y-4)..lineTo(x+4,y)..lineTo(x,y+4)
-        ..lineTo(x-4,y)..close(), Paint()..color = AppTheme.borderGold);
+    final w = size.width;
+    final h = size.height;
+    if (w < 32 || h < 12) return;
+
+    final notch = (h * .19).clamp(2.0, w * .08).toDouble();
+    final step = h * .22;
+    final left = 1.0;
+    final right = w - 1;
+    final top = 1.0;
+    final bottom = h - 1;
+
+    final outer = Path()
+      ..moveTo(left, top)
+      ..lineTo(right, top)
+      ..lineTo(right, top + step)
+      ..lineTo(right - notch, top + step)
+      ..lineTo(right - notch, bottom - step)
+      ..lineTo(right, bottom - step)
+      ..lineTo(right, bottom)
+      ..lineTo(left, bottom)
+      ..lineTo(left, bottom - step)
+      ..lineTo(left + notch, bottom - step)
+      ..lineTo(left + notch, top + step)
+      ..lineTo(left, top + step)
+      ..close();
+
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [base, dark],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.miter,
+    );
+
+    // W: slim upper and lower inset rails.
+    final railInset = (h * .50).clamp(5.0, w * .20).toDouble();
+    final railY = h * .14;
+    final railPaint = Paint()
+      ..color = accent.withValues(alpha: .78)
+      ..strokeWidth = .65;
+    canvas.drawLine(
+      Offset(railInset, railY),
+      Offset(w - railInset, railY),
+      railPaint,
+    );
+    canvas.drawLine(
+      Offset(railInset, h - railY),
+      Offset(w - railInset, h - railY),
+      railPaint,
+    );
+
+    // Matching vertical championship accents.
+    final sideX = left + notch + h * .13;
+    final sidePaint = Paint()
+      ..color = const Color(0xFFF4D58B)
+      ..strokeWidth = 2.1
+      ..strokeCap = StrokeCap.round;
+    for (final x in [sideX, w - sideX]) {
+      canvas.drawLine(
+        Offset(x, h * .27),
+        Offset(x, h * .73),
+        sidePaint,
+      );
     }
   }
+
   @override
   bool shouldRepaint(covariant _InfoTitlePainter oldDelegate) => false;
 }

@@ -3,11 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:hinges_frontend/core/vibtration/vibration_service.dart';
 import 'package:hinges_frontend/features/home/presentation/widgets/top_user_bar.dart';
 //import 'package:shared_preferences/shared_preferences.dart';
 //import '../../../../core/di/dependency_injection.dart';
-import '../../../../core/di/dependency_injection.dart' as di;
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
 import '../../../ads/bloc/ad_bloc.dart';
 import '../../../ads/bloc/ad_event.dart';
@@ -99,7 +97,6 @@ class _HomeScreenState extends State<HomeScreen> {
   final GlobalKey _coinIconKey = GlobalKey();
   bool _rewardFlowActive = false;
   bool _rewardDialogOpen = false;
-  final vibrationService = di.sl<IVibrationService>();
 
   @override
   void initState() {
@@ -218,7 +215,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       final painter = TextPainter(
                                         text: TextSpan(
                                           text: label,
-                                          style: GoogleFonts.rajdhani(
+                                          style: GoogleFonts.oxanium(
                                             color: HomeFunctionalIcons.color,
                                             fontSize: 13,
                                             fontWeight: FontWeight.bold,
@@ -259,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 title: "RULE BOOK",
                                                 iconSize: compact ? 44 : 50,
                                                 onTap: () async {
-                                                  playSoundFromList(8);
+                                                  playCommonButtonFeedback(CommonButtonFeedback.navigation);
                                                   context.push('/ruleBook');
                                                 },
                                               ),
@@ -271,7 +268,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 title: "EXIT",
                                                 iconSize: compact ? 44 : 50,
                                                 onTap: () {
-                                                  playSoundFromList(4);
+                                                  playCommonButtonFeedback(CommonButtonFeedback.standard);
                                                   _showExitGameDialog(context);
                                                 },
                                               ),
@@ -316,6 +313,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: GameErrorOverlay(
                       message: state.message,
                       onRetry: () {
+                        playCommonButtonFeedback(CommonButtonFeedback.standard);
                         final authState = context.read<UserAuthBloc>().state;
 
                         String uid = '';
@@ -490,6 +488,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _rewardPanel({
     required String title,
     required List<Widget> children,
+    double bottomPadding = 20,
   }) {
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -502,7 +501,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: CustomPaint(
             painter: _ChampionshipInfoPainter(AppTheme.borderGold),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              padding: EdgeInsets.fromLTRB(16, 14, 16, bottomPadding),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -555,7 +554,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Text(
       message,
       textAlign: TextAlign.center,
-      style: GoogleFonts.rajdhani(
+      style: GoogleFonts.montserrat(
         color: Colors.white,
         fontSize: 13,
         fontWeight: FontWeight.w600,
@@ -576,23 +575,34 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: onTap,
         child: SizedBox(
           width: 150,
-          height: 36,
-          child: CustomPaint(
-            painter: _RewardButtonPainter(),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: const Color(0xFF07182D), size: 20),
-                const SizedBox(width: 7),
-                Text(
-                  label,
-                  style: GoogleFonts.rajdhani(
-                    color: const Color(0xFF07182D),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+          height: 44,
+          child: Center(
+            child: SizedBox(
+              width: 150,
+              height: 36,
+              child: CustomPaint(
+                painter: _RewardButtonPainter(),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(icon, color: const Color(0xFF07182D), size: 20),
+                        const SizedBox(width: 7),
+                        Text(
+                          label,
+                          style: GoogleFonts.oxanium(
+                            color: const Color(0xFF07182D),
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -608,11 +618,12 @@ class _HomeScreenState extends State<HomeScreen> {
       barrierColor: Colors.black.withValues(alpha: 0.7),
       builder: (dialogContext) => _rewardPanel(
         title: 'AD REWARDS',
+        bottomPadding: 12,
         children: [
           _rewardMessage(message),
           const SizedBox(height: 14),
           _rewardButton('OK', Icons.check_rounded, () {
-            playTap();
+            playCommonButtonFeedback(CommonButtonFeedback.standard);
             Navigator.pop(dialogContext);
           }),
         ],
@@ -631,6 +642,7 @@ class _HomeScreenState extends State<HomeScreen> {
         barrierColor: Colors.black.withValues(alpha: 0.7),
         builder: (dialogContext) => _rewardPanel(
           title: 'AD REWARDS',
+          bottomPadding: 8,
           children: [
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -654,26 +666,25 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 4),
             _rewardMessage('Watch an ad to earn your reward'),
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             _rewardButton('WATCH AD', Icons.play_arrow_rounded, () {
-              playTap();
+              playCommonButtonFeedback(CommonButtonFeedback.confirmation);
               Navigator.pop(dialogContext, true);
             }),
-            const SizedBox(height: 2),
             TextButton(
               onPressed: () {
-                playTap();
+                playCommonButtonFeedback(CommonButtonFeedback.navigation);
                 Navigator.pop(dialogContext, false);
               },
               style: TextButton.styleFrom(
                 foregroundColor: Colors.white70,
-                minimumSize: const Size(100, 32),
+                minimumSize: const Size(100, 44),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: Text(
                 'CANCEL',
-                style: GoogleFonts.rajdhani(
+                style: GoogleFonts.oxanium(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.6,
@@ -703,6 +714,7 @@ class _HomeScreenState extends State<HomeScreen> {
           insetPadding: const EdgeInsets.symmetric(horizontal: 20),
           child: ExitDialog(
             title: 'ARE YOU SURE YOU WANT TO EXIT?',
+            useCommonFeedback: true,
             onTapYes: () {
               SystemNavigator.pop();
             },
@@ -728,8 +740,8 @@ class _HomeScreenState extends State<HomeScreen> {
         locked: item.locked,
         mode: item.auctionModeEnum,
         onTap: () {
-          playSoundFromList(8);
           if (!item.locked && item.route.isNotEmpty) {
+            playCommonButtonFeedback(CommonButtonFeedback.selection);
             context.push(item.route, extra: item);
           }
         },
@@ -844,7 +856,7 @@ class _HomeScreenState extends State<HomeScreen> {
         userData: userData,
         coinIconKey: _coinIconKey,
         onAddTap: () {
-          playTap();
+          playCommonButtonFeedback(CommonButtonFeedback.navigation);
           context.push('/shop');
         },
       ),
@@ -865,15 +877,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final actions = Row(
       children: [
         action(AppImages.rewardMenuIcon, 'AD REWARDS', () {
-          playSoundFromList(8);
+          if (_rewardFlowActive || _rewardDialogOpen) return;
+          playCommonButtonFeedback(CommonButtonFeedback.standard);
           _showRewardsDialog(context);
         }, iconKey: _adRewardsIconKey),
         action(AppImages.shopMenuIcon, 'SHOP', () {
-          playSoundFromList(8);
+          playCommonButtonFeedback(CommonButtonFeedback.navigation);
           context.push('/shop');
         }),
         action(AppImages.settingsMenuIcon, 'SETTINGS', () {
-          playSoundFromList(8);
+          playCommonButtonFeedback(CommonButtonFeedback.navigation);
           context.push('/settings');
         }),
       ],
@@ -1082,8 +1095,7 @@ class _AuctionCardState extends State<AuctionCard>
   void _handleTap() {
     if (widget.locked) {
       // Give feedback that this card is locked instead of doing nothing.
-      //HapticFeedback.mediumImpact();
-      playVibrateOnly(duration: 50);
+      playCommonButtonFeedback(CommonButtonFeedback.unavailable);
       _shakeController.forward(from: 0);
       return;
     }
@@ -1118,7 +1130,7 @@ class _AuctionCardState extends State<AuctionCard>
                 children: [
                   Positioned.fill(
                     top: short ? 18 : 24,
-                    bottom: infoHeight - 4,
+                    bottom: infoHeight + 4,
                     left: 5,
                     right: 5,
                     child: Center(
@@ -1162,10 +1174,9 @@ class _AuctionCardState extends State<AuctionCard>
                               Text(
                                 index.isEven ? 'LITE' : 'PRO',
                                 maxLines: 1,
-                                style: GoogleFonts.rajdhani(
+                                style: GoogleFonts.russoOne(
                                   color: accent,
                                   fontSize: short ? 20 : 26,
-                                  fontWeight: FontWeight.w700,
                                   letterSpacing: 2,
                                 ),
                               ),
@@ -1207,6 +1218,7 @@ class _AuctionCardState extends State<AuctionCard>
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () {
+                          playCommonButtonFeedback(CommonButtonFeedback.standard);
                           showDialog(
                             context: context,
                             barrierDismissible: true,
@@ -1330,14 +1342,29 @@ class TopActionButton extends StatelessWidget {
                   color: HomeFunctionalIcons.color,
                 ),
               ),
-              Text(
-                title,
-                maxLines: 1,
-                style: GoogleFonts.rajdhani(
-                  color: HomeFunctionalIcons.color,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                ),
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  for (final label in {
+                    'AD REWARDS', 'SHOP', 'SETTINGS', title,
+                  })
+                    Visibility(
+                      visible: label == title,
+                      maintainSize: true,
+                      maintainAnimation: true,
+                      maintainState: true,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: GoogleFonts.oxanium(
+                          color: HomeFunctionalIcons.color,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ],
           ),
@@ -1366,35 +1393,56 @@ class BottomButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final alignment = title == 'EXIT'
+        ? Alignment.centerRight
+        : Alignment.centerLeft;
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+        alignment: alignment,
+        // Y: reserve the same natural size for both entire icon-label
+        // groups, not just the label. The visible icon and label are
+        // always adjacent, with the original 5px layout gap.
+        child: Stack(
+          alignment: alignment,
           children: [
-            SizedBox(
-              width: iconSize,
-              height: iconSize,
-              child: Icon(
-                title == 'RULE BOOK'
-                    ? HomeFunctionalIcons.ruleBook
-                    : HomeFunctionalIcons.exit,
-                size: iconSize * .76,
-                color: HomeFunctionalIcons.color,
+            for (final label in {'RULE BOOK', 'EXIT', title})
+              Visibility(
+                visible: title == label,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: iconSize,
+                      height: iconSize,
+                      child: Icon(
+                        label == 'RULE BOOK'
+                            ? HomeFunctionalIcons.ruleBook
+                            : HomeFunctionalIcons.exit,
+                        size: iconSize * .76,
+                        color: HomeFunctionalIcons.color,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: GoogleFonts.oxanium(
+                        color: HomeFunctionalIcons.color,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              title,
-              maxLines: 1,
-              style: GoogleFonts.rajdhani(
-                color: HomeFunctionalIcons.color,
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
           ],
         ),
       ),
@@ -1744,26 +1792,90 @@ class _ChampionshipInfoPainter extends CustomPainter {
   bool shouldRepaint(covariant _ChampionshipInfoPainter oldDelegate) => oldDelegate.accent != accent;
 }
 
+/// W — approved HN2 header for Ad Rewards.
 class _InfoTitlePainter extends CustomPainter {
+  Color get accent => AppTheme.borderGold;
+  static const base = Color(0xFF19466B);
+  static const dark = Color(0xFF061C38);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final outer = Path()..moveTo(1,h/2)..lineTo(17,1)..lineTo(w-17,1)
-      ..lineTo(w-1,h/2)..lineTo(w-17,h-1)..lineTo(17,h-1)..close();
-    canvas.drawPath(outer, Paint()..shader = const LinearGradient(
-      begin: Alignment.topCenter, end: Alignment.bottomCenter,
-      colors: [Color(0xFF19466B), Color(0xFF061C38)],
-    ).createShader(Offset.zero & size));
-    canvas.drawPath(outer, Paint()..color = AppTheme.borderGold..style = PaintingStyle.stroke..strokeWidth = 1.5);
-    final inner = Path()..moveTo(8,h/2)..lineTo(21,5)..lineTo(w-21,5)
-      ..lineTo(w-8,h/2)..lineTo(w-21,h-5)..lineTo(21,h-5)..close();
-    canvas.drawPath(inner, Paint()..color = AppTheme.borderGold..style = PaintingStyle.stroke..strokeWidth = 0.6);
-    for (final x in [25.0,w-25]) {
-      final y = h/2;
-      canvas.drawPath(Path()..moveTo(x,y-4)..lineTo(x+4,y)..lineTo(x,y+4)
-        ..lineTo(x-4,y)..close(), Paint()..color = AppTheme.borderGold);
+    final w = size.width;
+    final h = size.height;
+    if (w < 32 || h < 12) return;
+
+    final notch = (h * .19).clamp(2.0, w * .08).toDouble();
+    final step = h * .22;
+    final left = 1.0;
+    final right = w - 1;
+    final top = 1.0;
+    final bottom = h - 1;
+
+    final outer = Path()
+      ..moveTo(left, top)
+      ..lineTo(right, top)
+      ..lineTo(right, top + step)
+      ..lineTo(right - notch, top + step)
+      ..lineTo(right - notch, bottom - step)
+      ..lineTo(right, bottom - step)
+      ..lineTo(right, bottom)
+      ..lineTo(left, bottom)
+      ..lineTo(left, bottom - step)
+      ..lineTo(left + notch, bottom - step)
+      ..lineTo(left + notch, top + step)
+      ..lineTo(left, top + step)
+      ..close();
+
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [base, dark],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.miter,
+    );
+
+    // W: slim upper and lower inset rails.
+    final railInset = (h * .50).clamp(5.0, w * .20).toDouble();
+    final railY = h * .14;
+    final railPaint = Paint()
+      ..color = accent.withValues(alpha: .78)
+      ..strokeWidth = .65;
+    canvas.drawLine(
+      Offset(railInset, railY),
+      Offset(w - railInset, railY),
+      railPaint,
+    );
+    canvas.drawLine(
+      Offset(railInset, h - railY),
+      Offset(w - railInset, h - railY),
+      railPaint,
+    );
+
+    // Matching vertical championship accents.
+    final sideX = left + notch + h * .13;
+    final sidePaint = Paint()
+      ..color = const Color(0xFFF4D58B)
+      ..strokeWidth = 2.1
+      ..strokeCap = StrokeCap.round;
+    for (final x in [sideX, w - sideX]) {
+      canvas.drawLine(
+        Offset(x, h * .27),
+        Offset(x, h * .73),
+        sidePaint,
+      );
     }
   }
+
   @override
   bool shouldRepaint(covariant _InfoTitlePainter oldDelegate) => false;
 }

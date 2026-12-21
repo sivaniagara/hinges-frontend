@@ -284,7 +284,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildIBLLogo(),
-              const SizedBox(height: 24),
+              const SizedBox(height: 32),
               _buildLoadingSection(),
             ],
           ),
@@ -345,6 +345,16 @@ class _LoadingScreenState extends State<LoadingScreen> {
   }
 
   Widget _buildFranchise(_Franchise team, {required bool reverse}) {
+    final labelStyle = GoogleFonts.russoOne(
+      color: Colors.white,
+      fontSize: 12,
+      height: 1.15,
+    );
+
+    String caption(_Franchise item, bool mirrored) => mirrored
+        ? '${item.acronym} - ${item.fullName}'
+        : '${item.fullName} - ${item.acronym}';
+
     return SizedBox(
       width: double.infinity,
       height: 68,
@@ -360,18 +370,36 @@ class _LoadingScreenState extends State<LoadingScreen> {
               child: Center(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    reverse
-                        ? '${team.acronym} - ${team.fullName}'
-                        : '${team.fullName} - ${team.acronym}',
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    softWrap: false,
-                    style: GoogleFonts.russoOne(
-                      color: Colors.white,
-                      fontSize: 13,
-                      height: 1.15,
-                    ),
+                  // X + Y: all franchise captions share the natural
+                  // reference dimensions of the longest two-line caption.
+                  // Hidden references occupy space but never paint or
+                  // expose duplicate semantics. No label is clipped to a
+                  // guessed text width.
+                  child: Stack(
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (int i = 0; i < franchises.length; i++)
+                        Visibility(
+                          visible: franchises[i].acronym == team.acronym,
+                          maintainSize: true,
+                          maintainAnimation: true,
+                          maintainState: true,
+                          child: Text(
+                            caption(
+                              franchises[i],
+                              franchises[i].acronym == team.acronym
+                                  ? reverse
+                                  : i < 5,
+                            ),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            softWrap: false,
+                            overflow: TextOverflow.visible,
+                            style: labelStyle,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -379,20 +407,27 @@ class _LoadingScreenState extends State<LoadingScreen> {
           ),
         ),
         Positioned(
-          top: 0, bottom: 0,
+          top: 0,
+          bottom: 0,
           left: reverse ? null : 0,
           right: reverse ? 0 : null,
-          child: SizedBox(width: 60, child: CustomPaint(
-            painter: _F8ContainerPainter(team.color, reverse),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(4, 3, 4, 3),
-              child: Image.asset(
-                'assets/images/png/${team.image}',
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
+          child: SizedBox(
+            width: 60,
+            child: CustomPaint(
+              painter: _F8ContainerPainter(team.color, reverse),
+              child: Center(
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: Image.asset(
+                    'assets/images/png/${team.image}',
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                  ),
+                ),
               ),
             ),
-          )),
+          ),
         ),
       ]),
     );
@@ -422,19 +457,15 @@ class _LoadingScreenState extends State<LoadingScreen> {
       Container(width: 220, height: 10,
         padding: const EdgeInsets.all(1.5),
         decoration: BoxDecoration(color: const Color(0xFF102D49),
-            //border: Border.all(color: gold)),
-            border: Border.all(
-              color: const Color(0xFFA9B7C9),
-            )),
+            border: Border.all(color: gold)),
         child: Align(alignment: Alignment.centerLeft,
             child: FractionallySizedBox(widthFactor: _progress, heightFactor: 1,
                 child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
                   begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                  // colors: [Color(0xFFFFF0BC), Color(0xFFDDB44F), Color(0xFFC99B40)],
                   colors: [
-                    Color(0xFFFFFFFF),
-                    Color(0xFFF0F4F8),
-                    Color(0xFFD7E0EB),
+                    Color(0xFFFFF0BC),
+                    Color(0xFFDDB44F),
+                    Color(0xFFC99B40),
                   ],
                 ))))),
       ),
@@ -457,9 +488,8 @@ class _LoadingScreenState extends State<LoadingScreen> {
               maxLines: 1,
               softWrap: false,
               textAlign: TextAlign.center,
-              style: GoogleFonts.rajdhani(
-                //color: gold,
-                color: Colors.white,
+              style: GoogleFonts.oxanium(
+                color: gold,
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1,
@@ -593,8 +623,7 @@ class _LoadingCaptionFlourishPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    //const gold = Color(0xFFF4D58B);
-    const white = Colors.white;
+    const gold = Color(0xFFF4D58B);
 
     canvas.save();
     if (mirror) {
@@ -608,8 +637,7 @@ class _LoadingCaptionFlourishPainter extends CustomPainter {
 
     final line = Paint()
       ..shader = const LinearGradient(
-        //colors: [Color(0x00F4D58B), gold],
-        colors: [Color(0x00FFFFFF), white],
+        colors: [Color(0x00F4D58B), gold],
       ).createShader(Rect.fromLTWH(0, 0, lineEnd, size.height))
       ..strokeWidth = 1.2
       ..strokeCap = StrokeCap.round;
@@ -622,8 +650,7 @@ class _LoadingCaptionFlourishPainter extends CustomPainter {
       ..lineTo(diamondX, y + radius)
       ..lineTo(diamondX - radius, y)
       ..close();
-    //canvas.drawPath(diamond, Paint()..color = gold);
-    canvas.drawPath(diamond, Paint()..color = white);
+    canvas.drawPath(diamond, Paint()..color = gold);
     canvas.restore();
   }
 

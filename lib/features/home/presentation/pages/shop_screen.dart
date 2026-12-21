@@ -1,5 +1,6 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -8,6 +9,7 @@ import '../../../../core/theme/app_theme.dart';
 import 'package:hinges_frontend/features/home/presentation/pages/home_screen.dart'
     show HomeFunctionalIcons;
 import '../../../../core/utils/app_images.dart';
+import '../../../../core/utils/so_loud.dart';
 import '../../domain/entities/user_data_entity.dart';
 
 class ShopScreen extends StatelessWidget {
@@ -22,58 +24,97 @@ class ShopScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(child: Column(children: [
-          // SH1 / X + Y: shared Shop icon, balanced header and Home action.
-          SizedBox(
-            height: 54,
-            child: Row(
-              children: [
-                const SizedBox(width: 55),
-                const Expanded(
-                  child: Center(
-                    child: _ProfileHeading('SHOP', royal: true),
-                  ),
-                ),
-                SizedBox(
-                  width: 55,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 5),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => context.pop(),
-                      child: const SizedBox(
-                        width: 50, height: 50,
-                        child: Icon(Icons.home_outlined, size: 50,
-                            color: AppTheme.borderGold),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const _ProfileHeading('BUY COINS'),
-          const SizedBox(height: 10),
-          Expanded(child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: SizedBox(
-                  width: 524,
-                  height: 180,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 22,
+          // W + X + Y: 54px row, centered 38px HN2 = 8px top gap.
+          // Symmetric 10px margins and 40px Home in a 50px hit area.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: SizedBox(
+              height: 54,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final side = math.min(50.0, constraints.maxWidth * .22);
+                  return Row(
                     children: [
-                      Expanded(child: ShopItemCard(price: '10', coins: '500', image: AppImages.coinsIcon, locked: true)),
-                      Expanded(child: ShopItemCard(price: '50', coins: '2,500', image: AppImages.coinsIcon, locked: true)),
-                      Expanded(child: ShopItemCard(price: '99', coins: '10,000', image: AppImages.coinsIcon, locked: true)),
+                      SizedBox(width: side),
+                      const Expanded(
+                        child: Center(
+                          child: _ProfileHeading('SHOP', royal: true),
+                        ),
+                      ),
+                      SizedBox(
+                        width: side,
+                        height: 50,
+                        child: Semantics(
+                          button: true,
+                          label: 'Home',
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              playCommonButtonFeedback(CommonButtonFeedback.navigation);
+                              context.pop();
+                            },
+                            child: Center(
+                              child: Icon(Icons.home_outlined,
+                                  size: math.min(40.0, side),
+                                  color: AppTheme.borderGold),
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
-                  ),
-                ),
+                  );
+                },
               ),
             ),
-          )),
+          ),
+          const SizedBox(height: 6),
+          const _ProfileHeading('BUY COINS'),
+          const SizedBox(height: 10),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // Y: keep the existing three equal cards and reference size.
+                  // Very narrow/short windows scroll rather than over-shrinking.
+                  final width = math.max(440.0, constraints.maxWidth);
+                  final height = math.max(150.0, constraints.maxHeight);
+                  Widget content = SizedBox(
+                    width: width,
+                    height: height,
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SizedBox(
+                          width: 524,
+                          height: 180,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 22,
+                            children: [
+                              Expanded(child: ShopItemCard(price: '10', coins: '500', image: AppImages.coinsIcon, locked: true)),
+                              Expanded(child: ShopItemCard(price: '50', coins: '2,500', image: AppImages.coinsIcon, locked: true)),
+                              Expanded(child: ShopItemCard(price: '99', coins: '10,000', image: AppImages.coinsIcon, locked: true)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                  if (constraints.maxWidth < 440) {
+                    content = SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: content,
+                    );
+                  }
+                  if (constraints.maxHeight < 150) {
+                    content = SingleChildScrollView(child: content);
+                  }
+                  return content;
+                },
+              ),
+            ),
+          ),
         ])),
       ),
     ),
@@ -133,11 +174,14 @@ class _ShopItemCardState extends State<ShopItemCard>
 
   void _handleTap() {
     if (widget.locked) {
-      HapticFeedback.mediumImpact();
+      playCommonButtonFeedback(CommonButtonFeedback.unavailable);
       _shakeController.forward(from: 0);
       return;
     }
-    widget.onTap?.call();
+    final onTap = widget.onTap;
+    if (onTap == null) return;
+    playCommonButtonFeedback(CommonButtonFeedback.selection);
+    onTap();
   }
 
   @override
@@ -147,7 +191,7 @@ class _ShopItemCardState extends State<ShopItemCard>
     final accent = const [Color(0xFFCD956C), Color(0xFFC5D1E0), Color(0xFFEAC45E)][tier];
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: _handleTap,
+      onTap: widget.locked || widget.onTap != null ? _handleTap : null,
       child: AnimatedBuilder(
         animation: _shakeAnimation,
         builder: (context, child) => Transform.translate(
@@ -159,10 +203,10 @@ class _ShopItemCardState extends State<ShopItemCard>
                 child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: 130,
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     // Single IBL coin; no stack or pedestal.
-                    // Keep the original coin footprint and 46 px diameter.
+                    // Retain the 46px coin diameter; remove unused vertical space.
                     const SizedBox(
                       width: 76,
-                      height: 54,
+                      height: 46,
                       child: Align(
                         alignment: Alignment.topCenter,
                         child: SizedBox(
@@ -172,7 +216,7 @@ class _ShopItemCardState extends State<ShopItemCard>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(widget.coins, maxLines: 1, softWrap: false,
@@ -184,11 +228,11 @@ class _ShopItemCardState extends State<ShopItemCard>
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text('COINS', maxLines: 1, softWrap: false,
-                          style: GoogleFonts.rajdhani(color: Colors.white,
+                          style: GoogleFonts.oxanium(color: Colors.white,
                               fontSize: 12, fontWeight: FontWeight.w700,
                               letterSpacing: 2)),
                     ),
-                    Divider(color: accent.withValues(alpha: .45), height: 14),
+                    Divider(color: accent.withValues(alpha: .45), height: 10),
                     Container(height: 34, width: 120, alignment: Alignment.center,
                         decoration: BoxDecoration(color: const Color(0xFF07182D), borderRadius: BorderRadius.circular(4), border: Border.all(color: accent)),
                         child: Padding(
@@ -260,31 +304,36 @@ class _ProfileHeading extends StatelessWidget {
       child: CustomPaint(
         painter: royal ? _InfoTitlePainter() : _HomeBannerPainter(),
         child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 3),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (royal && title == 'SHOP') ...[
-                    Icon(HomeFunctionalIcons.shop,
-                        color: HomeFunctionalIcons.color, size: 24),
-                    const SizedBox(width: 7),
+          child: LayoutBuilder(
+            builder: (context, constraints) => Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: math.min(32.0, constraints.maxWidth * .13),
+                vertical: 3,
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (royal && title == 'SHOP') ...[
+                      Icon(HomeFunctionalIcons.shop,
+                          color: HomeFunctionalIcons.color, size: 24),
+                      const SizedBox(width: 7),
+                    ],
+                    Text(
+                      title,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: royal
+                          ? GoogleFonts.cinzel(fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.borderGold)
+                          : GoogleFonts.orbitron(fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.borderGold, letterSpacing: 1),
+                    ),
                   ],
-                  Text(
-                    title,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: royal
-                        ? GoogleFonts.cinzel(fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.borderGold)
-                        : GoogleFonts.orbitron(fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.borderGold, letterSpacing: 1),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -348,26 +397,90 @@ class _HomeTilePainter extends CustomPainter {
   bool shouldRepaint(covariant _HomeTilePainter oldDelegate) => oldDelegate.base != base || oldDelegate.accent != accent;
 }
 
+// W — approved HN2 header.
 class _InfoTitlePainter extends CustomPainter {
+  Color get accent => AppTheme.borderGold;
+  static const base = Color(0xFF19466B);
+  static const dark = Color(0xFF061C38);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final outer = Path()..moveTo(1,h/2)..lineTo(17,1)..lineTo(w-17,1)
-      ..lineTo(w-1,h/2)..lineTo(w-17,h-1)..lineTo(17,h-1)..close();
-    canvas.drawPath(outer, Paint()..shader = const LinearGradient(
-      begin: Alignment.topCenter, end: Alignment.bottomCenter,
-      colors: [Color(0xFF19466B), Color(0xFF061C38)],
-    ).createShader(Offset.zero & size));
-    canvas.drawPath(outer, Paint()..color = AppTheme.borderGold..style = PaintingStyle.stroke..strokeWidth = 1.5);
-    final inner = Path()..moveTo(8,h/2)..lineTo(21,5)..lineTo(w-21,5)
-      ..lineTo(w-8,h/2)..lineTo(w-21,h-5)..lineTo(21,h-5)..close();
-    canvas.drawPath(inner, Paint()..color = AppTheme.borderGold..style = PaintingStyle.stroke..strokeWidth = 0.6);
-    for (final x in [25.0,w-25]) {
-      final y = h/2;
-      canvas.drawPath(Path()..moveTo(x,y-4)..lineTo(x+4,y)..lineTo(x,y+4)
-        ..lineTo(x-4,y)..close(), Paint()..color = AppTheme.borderGold);
+    final w = size.width;
+    final h = size.height;
+    if (w < 32 || h < 12) return;
+
+    final notch = (h * .19).clamp(2.0, w * .08).toDouble();
+    final step = h * .22;
+    final left = 1.0;
+    final right = w - 1;
+    final top = 1.0;
+    final bottom = h - 1;
+
+    final outer = Path()
+      ..moveTo(left, top)
+      ..lineTo(right, top)
+      ..lineTo(right, top + step)
+      ..lineTo(right - notch, top + step)
+      ..lineTo(right - notch, bottom - step)
+      ..lineTo(right, bottom - step)
+      ..lineTo(right, bottom)
+      ..lineTo(left, bottom)
+      ..lineTo(left, bottom - step)
+      ..lineTo(left + notch, bottom - step)
+      ..lineTo(left + notch, top + step)
+      ..lineTo(left, top + step)
+      ..close();
+
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [base, dark],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.miter,
+    );
+
+    // W: slim upper and lower inset rails.
+    final railInset = (h * .50).clamp(5.0, w * .20).toDouble();
+    final railY = h * .14;
+    final railPaint = Paint()
+      ..color = accent.withValues(alpha: .78)
+      ..strokeWidth = .65;
+    canvas.drawLine(
+      Offset(railInset, railY),
+      Offset(w - railInset, railY),
+      railPaint,
+    );
+    canvas.drawLine(
+      Offset(railInset, h - railY),
+      Offset(w - railInset, h - railY),
+      railPaint,
+    );
+
+    // Matching vertical championship accents.
+    final sideX = left + notch + h * .13;
+    final sidePaint = Paint()
+      ..color = const Color(0xFFF4D58B)
+      ..strokeWidth = 2.1
+      ..strokeCap = StrokeCap.round;
+    for (final x in [sideX, w - sideX]) {
+      canvas.drawLine(
+        Offset(x, h * .27),
+        Offset(x, h * .73),
+        sidePaint,
+      );
     }
   }
+
   @override
   bool shouldRepaint(covariant _InfoTitlePainter oldDelegate) => false;
 }

@@ -414,6 +414,8 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    showDragHandle: false,
+    barrierColor: Colors.black.withValues(alpha: 0.80),
     backgroundColor: Colors.transparent,
     constraints: const BoxConstraints(
       maxWidth: 420,
@@ -426,23 +428,14 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
         child: CustomPaint(
           painter: const _GuestPanelPainter(),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
             child: SingleChildScrollView(
               child: Form(
                 key: formKey,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    /// DRAG HANDLE
-                    Container(
-                      width: 36,
-                      height: 4,
-                      margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFD9B76A).withValues(alpha: 0.65),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
+                    // W: the header starts at the existing 8px top padding.
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: SizedBox(width: 260, height: 34,
@@ -469,7 +462,7 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
                         controller: nameController,
                         cursorColor: const Color(0xFFF4D58B),
                         textCapitalization: TextCapitalization.characters,
-                        style: GoogleFonts.rajdhani(
+                        style: GoogleFonts.montserrat(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 1,
@@ -479,7 +472,7 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
                           //  counterText: '',
                           isDense: true,
                           hintText: 'Enter Your Name',
-                          hintStyle: GoogleFonts.rajdhani(color: Colors.white54, fontSize: 15),
+                          hintStyle: GoogleFonts.montserrat(color: Colors.white54, fontSize: 15),
                           prefixIcon: const Icon(Icons.person_outline, color: Color(0xFFF4D58B), size: 22),
                           prefixIconColor: const Color(0xFFF4D58B),
                           filled: true,
@@ -505,7 +498,8 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
                             borderSide: const BorderSide(color: Colors.redAccent, width: 1.2),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          errorStyle: GoogleFonts.rajdhani(fontSize: 11),
+                          errorStyle: GoogleFonts.montserrat(fontSize: 11),
+                          errorMaxLines: 2,
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
@@ -517,10 +511,10 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
                     ),
                     const SizedBox(height: 12),
 
-                    /// CONTINUE BUTTON
-                    SizedBox(
-                      width: double.infinity,
+                    /// CB1 — compact, content-wrapped CONTINUE button.
+                    Center(
                       child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
                         onTap: () {
                           playTap();
                           if (formKey.currentState!.validate()) {
@@ -529,12 +523,30 @@ void showGuestNameBottomSheet(BuildContext context, {required Function(String) o
                             //     onContinue(nameController.text.trim().toUpperCase());
                           }
                         },
-                        child: SizedBox(height: 42,
-                          child: CustomPaint(painter: const _GuestContinuePainter(),
-                            child: Center(child: Text('CONTINUE', style: GoogleFonts.rajdhani(
-                              fontSize: 17, fontWeight: FontWeight.w700,
-                              color: const Color(0xFF62C9BC), letterSpacing: 1.2,
-                            ))),
+                        child: CustomPaint(
+                          painter: const _GuestContinuePainter(),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 34),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 22,
+                                vertical: 4,
+                              ),
+                              child: Align(
+                                widthFactor: 1,
+                                heightFactor: 1,
+                                child: Text(
+                                  'CONTINUE',
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.oxanium(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF082F5D),
+                                    letterSpacing: 1.2,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -702,51 +714,141 @@ class _GuestPanelPainter extends CustomPainter {
   bool shouldRepaint(covariant _GuestPanelPainter oldDelegate) => false;
 }
 
+/// W — the approved HN2 header for Guest Login.
 class _GuestHeadingPainter extends CustomPainter {
+  static const Color accent = Color(0xFFD9B76A);
+  static const Color base = Color(0xFF19466B);
+  static const Color dark = Color(0xFF061C38);
+
   const _GuestHeadingPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final outer = Path()..moveTo(15,1)..lineTo(w-15,1)..lineTo(w-1,h/2)
-      ..lineTo(w-15,h-1)..lineTo(15,h-1)..lineTo(1,h/2)..close();
-    canvas.drawPath(outer, Paint()..shader = const LinearGradient(
-      begin: Alignment.topCenter, end: Alignment.bottomCenter,
-      colors: [Color(0xFF19466B), Color(0xFF061C38)],
-    ).createShader(Offset.zero & size));
-    final border = Paint()..color = const Color(0xFFD9B76A)
-      ..style = PaintingStyle.stroke..strokeWidth = 1.5;
-    canvas.drawPath(outer,border);
-    final inner = Path()..moveTo(17,5)..lineTo(w-17,5)..lineTo(w-6,h/2)
-      ..lineTo(w-17,h-5)..lineTo(17,h-5)..lineTo(6,h/2)..close();
-    canvas.drawPath(inner,border..strokeWidth = 0.6);
-    for(final x in [24.0,w-24]) {
-      final diamond = Path()..moveTo(x,h/2-3)..lineTo(x+3,h/2)
-        ..lineTo(x,h/2+3)..lineTo(x-3,h/2)..close();
-      canvas.drawPath(diamond,Paint()..color = const Color(0xFFD9B76A));
+    final w = size.width;
+    final h = size.height;
+    if (w < 32 || h < 12) return;
+
+    final notch = (h * .19).clamp(2.0, w * .08).toDouble();
+    final step = h * .22;
+    final left = 1.0;
+    final right = w - 1;
+    final top = 1.0;
+    final bottom = h - 1;
+
+    final outer = Path()
+      ..moveTo(left, top)
+      ..lineTo(right, top)
+      ..lineTo(right, top + step)
+      ..lineTo(right - notch, top + step)
+      ..lineTo(right - notch, bottom - step)
+      ..lineTo(right, bottom - step)
+      ..lineTo(right, bottom)
+      ..lineTo(left, bottom)
+      ..lineTo(left, bottom - step)
+      ..lineTo(left + notch, bottom - step)
+      ..lineTo(left + notch, top + step)
+      ..lineTo(left, top + step)
+      ..close();
+
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [base, dark],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.miter,
+    );
+
+    // HN2's slim upper and lower inset rails.
+    final railInset = (h * .50).clamp(5.0, w * .20).toDouble();
+    final railY = h * .14;
+    final railPaint = Paint()
+      ..color = accent.withValues(alpha: .78)
+      ..strokeWidth = .65;
+    canvas.drawLine(
+      Offset(railInset, railY),
+      Offset(w - railInset, railY),
+      railPaint,
+    );
+    canvas.drawLine(
+      Offset(railInset, h - railY),
+      Offset(w - railInset, h - railY),
+      railPaint,
+    );
+
+    // Matching vertical championship accents.
+    final sideX = left + notch + h * .13;
+    final sidePaint = Paint()
+      ..color = const Color(0xFFF4D58B)
+      ..strokeWidth = 2.1
+      ..strokeCap = StrokeCap.round;
+    for (final x in [sideX, w - sideX]) {
+      canvas.drawLine(
+        Offset(x, h * .27),
+        Offset(x, h * .73),
+        sidePaint,
+      );
     }
   }
+
   @override
   bool shouldRepaint(covariant _GuestHeadingPainter oldDelegate) => false;
 }
 
+/// CB1 — metallic gold, angular-corner action button.
 class _GuestContinuePainter extends CustomPainter {
   const _GuestContinuePainter();
+
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final path = Path()..moveTo(10,1)..lineTo(w-10,1)..lineTo(w-1,10)
-      ..lineTo(w-1,h-10)..lineTo(w-10,h-1)..lineTo(10,h-1)
-      ..lineTo(1,h-10)..lineTo(1,10)..close();
-    canvas.drawPath(path,Paint()..shader = const LinearGradient(
-      begin: Alignment.topLeft,end: Alignment.bottomRight,
-      colors: [Color(0xFF123B40),Color(0xFF0C2933)],
-    ).createShader(Offset.zero & size));
-    canvas.drawPath(path,Paint()..color = const Color(0xFF62C9BC)
-      ..style = PaintingStyle.stroke..strokeWidth = 1.2);
-    final accent = Paint()..color = const Color(0xFF62C9BC)..strokeWidth = 2;
-    canvas.drawLine(const Offset(10,1),const Offset(1,10),accent);
-    canvas.drawLine(Offset(w-10,h-1),Offset(w-1,h-10),accent);
+    final w = size.width;
+    final h = size.height;
+    if (w < 2 || h < 2) return;
+    final cut = math.min(8.0, math.min(w, h) / 4);
+
+    final path = Path()
+      ..moveTo(cut, 1)
+      ..lineTo(w - cut, 1)
+      ..lineTo(w - 1, cut)
+      ..lineTo(w - 1, h - cut)
+      ..lineTo(w - cut, h - 1)
+      ..lineTo(cut, h - 1)
+      ..lineTo(1, h - cut)
+      ..lineTo(1, cut)
+      ..close();
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFFF4D58B),
+            Color(0xFFD6A63F),
+            Color(0xFFB1812D),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFFFFE7A3)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.bevel,
+    );
   }
+
   @override
   bool shouldRepaint(covariant _GuestContinuePainter oldDelegate) => false;
 }

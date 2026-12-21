@@ -167,7 +167,8 @@ class _SplashScreenState extends State<SplashScreen>
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
-                                  SizedBox(height: compact ? 12 : 18),
+                                  //SizedBox(height: compact ? 12 : 18),
+                                  SizedBox(height: compact ? 18 : 24),
                                   // Original five-dot animation, with
                                   // invisible dots retaining their space.
                                   AnimatedBuilder(
@@ -180,8 +181,8 @@ class _SplashScreenState extends State<SplashScreen>
                                               .toInt() +
                                               1;
                                       final loadingStyle =
-                                      GoogleFonts.orbitron(
-                                        color: Colors.white,
+                                      GoogleFonts.oxanium(
+                                        color: gold,
                                         fontSize: 12,
                                         letterSpacing: 2,
                                         fontWeight: FontWeight.w600,

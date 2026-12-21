@@ -92,6 +92,7 @@ flutter:
     - assets/audio/
     - assets/images/png/
     - assets/images/png/game/
+    - assets/images/png/ranks/
     - assets/gif/
     - assets/video/
     - assets/json/

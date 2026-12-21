@@ -173,4 +173,28 @@ class AppImages {
   static const String videoBase = 'assets/video/';
   static const String auctionerVideo = '${videoBase}announce.mp4';
 
+  // BD1: rank badge assets.
+  static const String rankBase = '${base}ranks/';
+  static const String auctionDebutantBadge = '${rankBase}01_auction_debutant.png';
+  static const String risingBidderBadge = '${rankBase}02_rising_bidder.png';
+  static const String talentScoutBadge = '${rankBase}03_talent_scout.png';
+  static const String squadBuilderBadge = '${rankBase}04_squad_builder.png';
+  static const String bidStrategistBadge = '${rankBase}05_bid_strategist.png';
+  static const String franchiseArchitectBadge = '${rankBase}06_franchise_architect.png';
+  static const String auctionVeteranBadge = '${rankBase}07_auction_veteran.png';
+  static const String auctionMasterBadge = '${rankBase}08_auction_master.png';
+  static const String leagueChampionBadge = '${rankBase}09_league_champion.png';
+  static const String iblLegendBadge = '${rankBase}10_ibl_legend.png';
+  static const List<String> rankBadges = [
+    auctionDebutantBadge,
+    risingBidderBadge,
+    talentScoutBadge,
+    squadBuilderBadge,
+    bidStrategistBadge,
+    franchiseArchitectBadge,
+    auctionVeteranBadge,
+    auctionMasterBadge,
+    leagueChampionBadge,
+    iblLegendBadge,
+  ];
 }

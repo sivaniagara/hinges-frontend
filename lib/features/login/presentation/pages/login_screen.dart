@@ -51,20 +51,21 @@ class _LoginScreenState extends State<LoginScreen> {
     final route = DialogRoute<void>(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black54,
+      barrierColor: Colors.black.withValues(alpha: 0.80),
       builder: (_) => PopScope(
         canPop: false,
         child: Dialog(
           backgroundColor: Colors.transparent,
           elevation: 0,
           insetPadding: const EdgeInsets.all(20),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 340),
+          constraints: const BoxConstraints(maxWidth: 260),
+          child: SizedBox(
+            width: 260,
             child: SingleChildScrollView(
               child: CustomPaint(
                 painter: const _E4DialogPainter(),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 22),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -72,9 +73,20 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: CircularProgressIndicator(strokeWidth: 3,
                               color: Color(0xFFF4D58B))),
                       const SizedBox(height: 12),
-                      Text(message.toUpperCase(), textAlign: TextAlign.center,
-                          style: GoogleFonts.rajdhani(color: const Color(0xFFF4D58B),
-                              fontSize: 18, fontWeight: FontWeight.bold)),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          message.toUpperCase(),
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: GoogleFonts.oxanium(
+                            color: const Color(0xFFF4D58B),
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -156,28 +168,62 @@ class _LoginScreenState extends State<LoginScreen> {
               backgroundColor: Colors.transparent,
               elevation: 0,
               insetPadding: const EdgeInsets.all(20),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 340),
+              constraints: const BoxConstraints(maxWidth: 300),
+              child: SizedBox(
+                width: 300,
                 child: SingleChildScrollView(
                   child: CustomPaint(
                     painter: const _E4DialogPainter(),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 20),
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(Icons.error_outline, color: Color(0xFFF4D58B), size: 28),
                           const SizedBox(height: 12),
-                          Text('SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER', textAlign: TextAlign.center,
-                              style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'SOMETHING WENT WRONG\nPLEASE TRY AGAIN LATER',
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              softWrap: false,
+                              style: GoogleFonts.montserrat(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
                           const SizedBox(height: 12),
-                          OutlinedButton(
-                            style: OutlinedButton.styleFrom(backgroundColor: const Color(0xFF082F5D),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                                foregroundColor: const Color(0xFFF4D58B),
-                                side: const BorderSide(color: Color(0xFFF4D58B))),
-                            onPressed: () => Navigator.of(dialogContext).pop(),
-                            child: const Text('OK'),
+                          // EP1 — compact CB1 confirmation button.
+                          CustomPaint(
+                            painter: const _ErrorOkButtonPainter(),
+                            child: TextButton(
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFF082F5D),
+                                backgroundColor: Colors.transparent,
+                                minimumSize: const Size(44, 44),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 22,
+                                  vertical: 4,
+                                ),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                visualDensity: VisualDensity.standard,
+                                shape: BeveledRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                textStyle: GoogleFonts.oxanium(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              onPressed: () {
+                                playCommonButtonFeedback(CommonButtonFeedback.standard);
+                                Navigator.of(dialogContext).pop();
+                              },
+                              child: const Text('OK'),
+                            ),
                           ),
                         ],
                       ),
@@ -354,16 +400,30 @@ class _LoginScreenState extends State<LoginScreen> {
               SizedBox(width: 12 * scale),
               Expanded(
                 flex: 3,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    'SIGN IN',
-                    maxLines: 1,
-                    softWrap: false,
-                    style: GoogleFonts.russoOne(
-                      color: const Color(0xFFF4D58B),
-                      fontSize: 30 * scale,
-                      letterSpacing: 1.2,
+                child: SizedBox(
+                  height: 42 * scale,
+                  child: CustomPaint(
+                    painter: const _SignInHeaderPainter(),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 20 * scale,
+                        vertical: 6 * scale,
+                      ),
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'SIGN IN',
+                            maxLines: 1,
+                            softWrap: false,
+                            style: GoogleFonts.russoOne(
+                              color: const Color(0xFFF4D58B),
+                              fontSize: math.min(26.0, 26 * scale),
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -389,7 +449,7 @@ class _LoginScreenState extends State<LoginScreen> {
           scale: scale,
           onPressed: () {
             if (_isLoadingDialogOpen) return;
-            playVibrateOnly();
+            playCommonButtonFeedback(CommonButtonFeedback.standard);
             context.read<UserAuthBloc>().add(GoogleSignInRequested());
           },
         ),
@@ -404,14 +464,14 @@ class _LoginScreenState extends State<LoginScreen> {
           scale: scale,
           onPressed: () {
             if (_isLoadingDialogOpen) return;
-            playVibrateOnly();
+            playCommonButtonFeedback(CommonButtonFeedback.unavailable);
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
               ..showSnackBar(
                 SnackBar(
                   content: Text(
                     'FACEBOOK LOGIN COMING SOON',
-                    style: GoogleFonts.rajdhani(
+                    style: GoogleFonts.montserrat(
                       color: const Color(0xFFF4D58B),
                       fontWeight: FontWeight.w700,
                     ),
@@ -430,7 +490,7 @@ class _LoginScreenState extends State<LoginScreen> {
           scale: scale,
           onPressed: () {
             if (_isLoadingDialogOpen) return;
-            playVibrateOnly();
+            playCommonButtonFeedback(CommonButtonFeedback.standard);
             showGuestNameBottomSheet(
               context,
               onContinue: (name) {
@@ -473,6 +533,21 @@ class _ChampionshipLoginButton extends StatelessWidget {
         final iconWidth = math.min(30 * scale, width * .15);
         final iconSize = math.min(24 * scale, iconWidth);
 
+        final labelStyle = GoogleFonts.oxanium(
+          fontSize: math.min(17.0, 17 * scale),
+          fontWeight: FontWeight.w700,
+          color: accent,
+          letterSpacing: 0.8,
+        );
+        const labels = [
+          'CONTINUE WITH GOOGLE',
+          'CONTINUE WITH FACEBOOK',
+          'CONTINUE AS GUEST',
+        ];
+        // Y: retain a responsive gap, without a divider consuming text space.
+        final labelGap = math.min(8 * scale, width * .04);
+        final endGap = math.min(5 * scale, width * .025);
+
         return Align(
           alignment: Alignment.center,
           child: SizedBox(
@@ -509,30 +584,38 @@ class _ChampionshipLoginButton extends StatelessWidget {
                             ),
                           ),
                         ),
-                        SizedBox(width: 7 * scale),
-                        Container(
-                          width: 1,
-                          height: height * .47,
-                          color: accent.withValues(alpha: .40),
-                        ),
-                        SizedBox(width: 7 * scale),
+                        SizedBox(width: labelGap),
                         Expanded(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text(
-                              title,
-                              maxLines: 1,
-                              softWrap: false,
-                              style: GoogleFonts.rajdhani(
-                                fontSize: 20 * scale,
-                                fontWeight: FontWeight.w700,
-                                color: accent,
-                                letterSpacing: 0.8,
-                              ),
+                            // All three buttons share the natural dimensions
+                            // of the largest rendered label. Only this button's
+                            // label is visible; the others reserve layout space
+                            // without painting or exposing duplicate semantics.
+                            child: Stack(
+                              alignment: Alignment.center,
+                              clipBehavior: Clip.none,
+                              children: [
+                                for (final label in labels)
+                                  Visibility(
+                                    visible: label == title,
+                                    maintainSize: true,
+                                    maintainAnimation: true,
+                                    maintainState: true,
+                                    child: Text(
+                                      label,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      overflow: TextOverflow.visible,
+                                      textAlign: TextAlign.center,
+                                      style: labelStyle,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                         ),
-                        SizedBox(width: 5 * scale),
+                        SizedBox(width: endGap),
                       ],
                     ),
                   ),
@@ -647,27 +730,43 @@ class _GoogleMarkPainter extends CustomPainter {
 
 
 
+/// Compact angular login loading and EP1 error containers.
 class _E4DialogPainter extends CustomPainter {
   const _E4DialogPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.width <= 4 || size.height <= 4) return;
-    final rect = Rect.fromLTWH(2, 2, size.width - 4, size.height - 4);
-    final plate = RRect.fromRectAndRadius(rect, const Radius.circular(12));
-    canvas.drawRRect(plate, Paint()..color = const Color(0xFF102D49));
-    canvas.drawRRect(plate, Paint()
-      ..color = const Color(0xFF496078)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1);
-    final accent = Paint()
-      ..color = const Color(0xFFF4D58B)
-      ..strokeWidth = 2;
-    final half = rect.width * 0.186;
-    final x = rect.center.dx;
-    for (final y in [rect.top, rect.bottom]) {
-      canvas.drawLine(Offset(x - half, y), Offset(x + half, y), accent);
-    }
+    final w = size.width;
+    final h = size.height;
+    if (w < 4 || h < 4) return;
+    final cut = math.min(12.0, math.min(w, h) / 4);
+    final plate = Path()
+      ..moveTo(cut, 1)
+      ..lineTo(w - cut, 1)
+      ..lineTo(w - 1, cut)
+      ..lineTo(w - 1, h - cut)
+      ..lineTo(w - cut, h - 1)
+      ..lineTo(cut, h - 1)
+      ..lineTo(1, h - cut)
+      ..lineTo(1, cut)
+      ..close();
+    canvas.drawPath(
+      plate,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF19466B), Color(0xFF061C38)],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      plate,
+      Paint()
+        ..color = const Color(0xFFD9B76A)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.bevel,
+    );
   }
 
   @override
@@ -718,4 +817,147 @@ class _SignInFlourishPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _SignInFlourishPainter oldDelegate) =>
       oldDelegate.mirror != mirror;
+}
+
+/// CB1 — the approved metallic-gold OK button for EP1.
+class _ErrorOkButtonPainter extends CustomPainter {
+  const _ErrorOkButtonPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = math.min(34.0, size.height);
+    if (w < 2 || h < 2) return;
+
+    // Y: keep the original visible CB1 height, with a 44px tap target.
+    canvas.save();
+    canvas.translate(0, (size.height - h) / 2);
+    final cut = math.min(8.0, math.min(w, h) / 4);
+
+    final path = Path()
+      ..moveTo(cut, 1)
+      ..lineTo(w - cut, 1)
+      ..lineTo(w - 1, cut)
+      ..lineTo(w - 1, h - cut)
+      ..lineTo(w - cut, h - 1)
+      ..lineTo(cut, h - 1)
+      ..lineTo(1, h - cut)
+      ..lineTo(1, cut)
+      ..close();
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFFF4D58B),
+            Color(0xFFD6A63F),
+            Color(0xFFB1812D),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFFFFE7A3)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.bevel,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _ErrorOkButtonPainter oldDelegate) => false;
+}
+
+/// W — approved HN2 geometry for SIGN IN.
+class _SignInHeaderPainter extends CustomPainter {
+  const _SignInHeaderPainter();
+  static const Color accent = Color(0xFFD9B76A);
+  static const Color base = Color(0xFF19466B);
+  static const Color dark = Color(0xFF061C38);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    if (w < 32 || h < 12) return;
+
+    final notch = (h * .19).clamp(2.0, w * .08).toDouble();
+    final step = h * .22;
+    final left = 1.0;
+    final right = w - 1;
+    final top = 1.0;
+    final bottom = h - 1;
+
+    final outer = Path()
+      ..moveTo(left, top)
+      ..lineTo(right, top)
+      ..lineTo(right, top + step)
+      ..lineTo(right - notch, top + step)
+      ..lineTo(right - notch, bottom - step)
+      ..lineTo(right, bottom - step)
+      ..lineTo(right, bottom)
+      ..lineTo(left, bottom)
+      ..lineTo(left, bottom - step)
+      ..lineTo(left + notch, bottom - step)
+      ..lineTo(left + notch, top + step)
+      ..lineTo(left, top + step)
+      ..close();
+
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [base, dark],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.miter,
+    );
+
+    // HN2's slim upper and lower inset rails.
+    final railInset = (h * .50).clamp(5.0, w * .20).toDouble();
+    final railY = h * .14;
+    final railPaint = Paint()
+      ..color = accent.withValues(alpha: .78)
+      ..strokeWidth = .65;
+    canvas.drawLine(
+      Offset(railInset, railY),
+      Offset(w - railInset, railY),
+      railPaint,
+    );
+    canvas.drawLine(
+      Offset(railInset, h - railY),
+      Offset(w - railInset, h - railY),
+      railPaint,
+    );
+
+    // Matching vertical championship accents.
+    final sideX = left + notch + h * .13;
+    final sidePaint = Paint()
+      ..color = const Color(0xFFF4D58B)
+      ..strokeWidth = 2.1
+      ..strokeCap = StrokeCap.round;
+    for (final x in [sideX, w - sideX]) {
+      canvas.drawLine(
+        Offset(x, h * .27),
+        Offset(x, h * .73),
+        sidePaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SignInHeaderPainter oldDelegate) => false;
 }

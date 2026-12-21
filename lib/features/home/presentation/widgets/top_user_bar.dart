@@ -30,15 +30,16 @@ class TopUserBar extends StatelessWidget {
         const SizedBox(width: 10),
         GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () {
-            if (userData != null) {
-              playSoundFromList(8);
-              context.push('/profile');
-            }
+          onTap: userData == null ? null : () {
+            playCommonButtonFeedback(CommonButtonFeedback.navigation);
+            context.push('/profile');
           },
-          child: _ProfileCard(
-            loading: loading,
-            name: userData?.userName ?? 'USER',
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: _ProfileCard(
+              loading: loading,
+              name: userData?.userName ?? 'USER',
+            ),
           ),
         ),
         const SizedBox(width: 20),
@@ -85,13 +86,17 @@ class _ProfileCard extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text(
-          loading ? '...' : name.toUpperCase(),
-          style: GoogleFonts.rajdhani(
-            color: AppTheme.borderGold,
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.5,
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 132),
+          child: Text(
+            loading ? '...' : name.toUpperCase(),
+            softWrap: true,
+            style: GoogleFonts.oxanium(
+              color: AppTheme.borderGold,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+            ),
           ),
         ),
       ],
@@ -112,49 +117,70 @@ class _ChampionshipCurrencyBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _CurrencyBorderPainter(),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // CS3: exact destination, not the whole currency bar.
-            SizedBox(
-              key: coinIconKey,
-              width: 24,
-              height: 24,
-              child: const CustomPaint(painter: _IBLCoinPainter()),
-            ),
-            const SizedBox(width: 7),
-            Text(
-              value.toString(),
-              style: GoogleFonts.robotoCondensed(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.3,
-              ),
-            ),
-            const SizedBox(width: 12),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onAddTap,
-              child: SizedBox(
-                width: 26,
-                height: 28,
-                child: Center(
-                  child: Icon(
-                    Icons.add_circle_outline_rounded,
-                    color: AppTheme.borderGold,
-                    size: 22,
+    // Y: enlarge the tappable area without resizing the painted currency bar.
+    // V: the onAddTap callback in HomeScreen owns the feedback (one call).
+    return Stack(
+      alignment: Alignment.centerRight,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: CustomPaint(
+            painter: _CurrencyBorderPainter(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // CS3: exact destination, not the whole currency bar.
+                  SizedBox(
+                    key: coinIconKey,
+                    width: 24,
+                    height: 24,
+                    child: const CustomPaint(painter: _IBLCoinPainter()),
                   ),
-                ),
+                  const SizedBox(width: 7),
+                  Text(
+                    value.toString(),
+                    style: GoogleFonts.robotoCondensed(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 26,
+                    height: 28,
+                    child: Center(
+                      child: Icon(
+                        Icons.add_circle_outline_rounded,
+                        color: AppTheme.borderGold,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
-      ),
+        if (onAddTap != null)
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            child: Semantics(
+              button: true,
+              label: 'Add coins',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onAddTap,
+                child: const SizedBox(width: 44),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -250,9 +276,9 @@ class _IBLCoinPainter extends CustomPainter {
     )..layout();
     textPainter.paint(
       canvas,
-      Offset(center.dx - textPainter.width / 2,
-          center.dy - textPainter.height / 2),
+      Offset(center.dx - textPainter.width / 2, center.dy - textPainter.height / 2),
     );
+    textPainter.dispose();
   }
 
   @override

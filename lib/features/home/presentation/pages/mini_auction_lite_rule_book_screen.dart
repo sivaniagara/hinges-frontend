@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/presentation/widgets/adaptive_status_bar.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/so_loud.dart';
 import 'package:hinges_frontend/features/home/presentation/pages/home_screen.dart'
     show AuctionModeEnum, AuctionModePalette, HomeFunctionalIcons;
 
@@ -276,41 +279,73 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
 
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _viewportKey = GlobalKey();
-  final List<GlobalKey> _sectionKeys = List.generate(17, (_) => GlobalKey());
+  final List<GlobalKey> _sectionKeys = List.generate(
+    _categories.fold<int>(0, (count, category) => count + category.sections.length),
+        (_) => GlobalKey(),
+  );
   int _activeIndex = 0;
   int _scrollRequest = 0;
   bool _isProgrammaticScroll = false;
+  bool _syncScheduled = false;
 
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_syncActiveIndexWithScroll);
+    _scrollController.addListener(_scheduleActiveSync);
+    _scheduleActiveSync();
   }
 
   @override
   void dispose() {
-    _scrollController.removeListener(_syncActiveIndexWithScroll);
+    _scrollController.removeListener(_scheduleActiveSync);
     _scrollController.dispose();
     super.dispose();
   }
 
+  // Read section positions after layout, coalescing fast scroll events.
+  void _scheduleActiveSync() {
+    if (!mounted || _syncScheduled || _isProgrammaticScroll) return;
+    _syncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncScheduled = false;
+      if (mounted) _syncActiveIndexWithScroll();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   void _syncActiveIndexWithScroll() {
-    if (_isProgrammaticScroll || !mounted) return;
-    final viewport = _viewportKey.currentContext?.findRenderObject() as RenderBox?;
-    if (viewport == null || !viewport.attached) return;
+    if (_isProgrammaticScroll || !mounted || !_scrollController.hasClients) {
+      return;
+    }
+    final viewport = _viewportKey.currentContext?.findRenderObject();
+    if (viewport is! RenderBox || !viewport.attached || !viewport.hasSize) {
+      return;
+    }
+    final position = _scrollController.position;
+    if (!position.hasContentDimensions) return;
     int next = 0;
-    for (int i = 0; i < _sectionKeys.length; i++) {
-      final box = _sectionKeys[i].currentContext?.findRenderObject() as RenderBox?;
-      if (box == null || !box.attached) continue;
-      final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
-      if (top <= 12) next = i;
+
+    if (position.maxScrollExtent > position.minScrollExtent &&
+        position.extentAfter <= 1) {
+      // At the very bottom always highlight the final point.
+      next = _sectionKeys.length - 1;
+    } else {
+      for (int i = 0; i < _sectionKeys.length; i++) {
+        final box = _sectionKeys[i].currentContext?.findRenderObject();
+        if (box is! RenderBox || !box.attached || !box.hasSize) continue;
+
+        final top = viewport.globalToLocal(box.localToGlobal(Offset.zero)).dy;
+        // Keep selection based on the visible heading at the top.
+        if (top <= 12) next = i;
+      }
     }
     if (next != _activeIndex) setState(() => _activeIndex = next);
   }
 
   Future<void> _scrollToPoint(int index) async {
     final target = _sectionKeys[index].currentContext;
-    if (target == null) return;
+    if (target == null || !mounted) return;
+    playCommonButtonFeedback(CommonButtonFeedback.standard);
     final request = ++_scrollRequest;
     setState(() {
       _activeIndex = index;
@@ -326,7 +361,7 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
     } finally {
       if (mounted && request == _scrollRequest) {
         _isProgrammaticScroll = false;
-        _syncActiveIndexWithScroll();
+        _scheduleActiveSync();
       }
     }
   }
@@ -343,6 +378,7 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
             child: Column(
               children: [
                 _Header(onBack: () {
+                  playCommonButtonFeedback(CommonButtonFeedback.navigation);
                   context.pop();
                 }),
                 const SizedBox(height: 6),
@@ -354,7 +390,7 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
                       final width = constraints.maxWidth;
                       final compact = width < 560;
                       final railWidth = compact
-                          ? (width * .29).clamp(72.0, 150.0).toDouble()
+                          ? (width * .32).clamp(80.0, 160.0).toDouble()
                           : (width * .30).clamp(155.0, 270.0).toDouble();
                       return Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -371,44 +407,47 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
                           Expanded(
                             child: LayoutBuilder(
                               builder: (context, constraints) {
-                                return SingleChildScrollView(
+                                return SizedBox.expand(
                                   key: _viewportKey,
-                                  controller: _scrollController,
-                                  padding: const EdgeInsets.fromLTRB(10, 2, 16, 24),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                                    children: [
-                                      for (final category in _categories)
-                                        for (final section in category.sections)
-                                          if (section.number != '17')
-                                            KeyedSubtree(
-                                              key: _sectionKeys[int.parse(section.number) - 1],
-                                              child: Semantics(
-                                                label: category.label,
-                                                child: _RuleCard(section: section, accent: category.accent),
-                                              ),
-                                            )
-                                          else
-                                            Padding(
-                                              key: _sectionKeys[16],
-                                              padding: const EdgeInsets.only(top: 8),
-                                              child: ConstrainedBox(
-                                                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                                                child: _RulePanel(
-                                                  accent: category.accent,
-                                                  padding: const EdgeInsets.all(14),
-                                                  child: Column(
-                                                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                                                    children: [
-                                                      Center(child: Text('ABBREVIATIONS', style: GoogleFonts.rajdhani(color: category.accent, fontSize: 16, fontWeight: FontWeight.w700))),
-                                                      const SizedBox(height: 10),
-                                                      _RuleTableView(table: section.table!, accent: category.accent),
-                                                    ],
+                                  child: SingleChildScrollView(
+                                    controller: _scrollController,
+                                    primary: false,
+                                    padding: const EdgeInsets.fromLTRB(10, 2, 16, 24),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        for (final category in _categories)
+                                          for (final section in category.sections)
+                                            if (section.number != '17')
+                                              KeyedSubtree(
+                                                key: _sectionKeys[int.parse(section.number) - 1],
+                                                child: Semantics(
+                                                  label: category.label,
+                                                  child: _RuleCard(section: section, accent: category.accent),
+                                                ),
+                                              )
+                                            else
+                                              Padding(
+                                                key: _sectionKeys[16],
+                                                padding: const EdgeInsets.only(top: 8),
+                                                child: ConstrainedBox(
+                                                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                                                  child: _RulePanel(
+                                                    accent: category.accent,
+                                                    padding: const EdgeInsets.all(14),
+                                                    child: Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                                      children: [
+                                                        Center(child: Text('ABBREVIATIONS', style: GoogleFonts.oxanium(color: category.accent, fontSize: 15, fontWeight: FontWeight.w700))),
+                                                        const SizedBox(height: 10),
+                                                        _RuleTableView(table: section.table!, accent: category.accent),
+                                                      ],
+                                                    ),
                                                   ),
                                                 ),
                                               ),
-                                            ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 );
                               },
@@ -438,110 +477,105 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 520;
-        final sideWidth = compact ? 64.0 : 132.0;
-        return SizedBox(
-          height: 54,
-          child: Row(
-            children: [
-              SizedBox(
-                width: sideWidth,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Flex(
-                      direction: compact ? Axis.vertical : Axis.horizontal,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(HomeFunctionalIcons.ruleBook,
-                            size: compact ? 28 : 38,
-                            color: HomeFunctionalIcons.color),
-                        SizedBox(width: compact ? 0 : 5,
-                            height: compact ? 2 : 0),
-                        Text(
-                          'RULE BOOK',
-                          maxLines: 1,
-                          style: GoogleFonts.rajdhani(
-                            color: HomeFunctionalIcons.color,
-                            fontSize: compact ? 10 : 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 340),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 38,
-                      child: CustomPaint(
-                        painter: _InfoTitlePainter(),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 32, vertical: 4,
-                          ),
-                          child: Center(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.gavel_rounded,
-                                      size: 22, color: _malPalette.accent),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'MINI AUCTION LITE',
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    style: GoogleFonts.cinzel(
-                                      color: _ruleGold,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w800,
+    // W + X: 8px top gap (54px row, 38px HN2), 10px side margins,
+    // symmetric side reservations and 40px Return in a 50px hit area.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // With the separate label removed, reserve only the Return
+          // control width on each side and give the longer title more room.
+          final sideWidth = math.min(50.0, constraints.maxWidth * .20);
+          final hitWidth = sideWidth;
+          return SizedBox(
+            height: 54,
+            child: Row(
+              children: [
+                SizedBox(width: sideWidth),
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 38,
+                        child: CustomPaint(
+                          painter: _InfoTitlePainter(),
+                          child: LayoutBuilder(
+                            builder: (context, headerConstraints) {
+                              final inset = math.min(
+                                32.0, headerConstraints.maxWidth * .13,
+                              );
+                              return Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: inset, vertical: 4,
+                                ),
+                                child: Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.gavel_rounded,
+                                          size: 22,
+                                          color: _malPalette.accent,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          'MINI AUCTION LITE RULE BOOK',
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: GoogleFonts.cinzel(
+                                            color: _ruleGold,
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Icon(
+                                          HomeFunctionalIcons.ruleBook,
+                                          size: 22,
+                                          color: _ruleGold,
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              SizedBox(
-                width: sideWidth,
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 5),
-                    child: GestureDetector(
-                      onTap: onBack,
-                      behavior: HitTestBehavior.opaque,
-                      child: SizedBox(
-                        width: compact ? 44 : 50,
-                        height: 50,
-                        child: Icon(Icons.arrow_back_rounded,
-                            size: compact ? 36 : 50,
-                            color: HomeFunctionalIcons.color),
+                SizedBox(
+                  width: sideWidth,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Semantics(
+                      button: true,
+                      label: 'Return',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onBack,
+                        child: SizedBox(
+                          width: hitWidth,
+                          height: 50,
+                          child: Icon(Icons.arrow_back_rounded,
+                              size: math.min(40.0, hitWidth),
+                              color: HomeFunctionalIcons.color),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -592,18 +626,88 @@ class _OrnamentDivider extends StatelessWidget {
 // Highlights the category currently in view and scrolls to a category when tapped.
 // ---------------------------------------------------------------------------
 
-class _PointRail extends StatelessWidget {
+class _PointRail extends StatefulWidget {
   final double width;
   final List<String> titles;
   final int activeIndex;
   final ValueChanged<int> onTap;
 
-  const _PointRail({required this.width, required this.titles, required this.activeIndex, required this.onTap});
+  const _PointRail({
+    required this.width,
+    required this.titles,
+    required this.activeIndex,
+    required this.onTap,
+  });
+
+  @override
+  State<_PointRail> createState() => _PointRailState();
+}
+
+class _PointRailState extends State<_PointRail> {
+  final GlobalKey _railViewportKey = GlobalKey();
+  late List<GlobalKey> _pointKeys;
+  bool _revealScheduled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pointKeys = List.generate(widget.titles.length, (_) => GlobalKey());
+    _scheduleReveal();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PointRail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.titles.length != widget.titles.length) {
+      _pointKeys = List.generate(widget.titles.length, (_) => GlobalKey());
+    }
+    if (oldWidget.activeIndex != widget.activeIndex ||
+        oldWidget.width != widget.width ||
+        oldWidget.titles.length != widget.titles.length) {
+      _scheduleReveal();
+    }
+  }
+
+  // The left rail has only 17 small rows. Build them all so a far-away
+  // heading has a render object even when it is currently off-screen.
+  // No fixed row-height assumption: wrapping titles retain their own height.
+  void _scheduleReveal() {
+    if (_revealScheduled) return;
+    _revealScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _revealScheduled = false;
+      if (!mounted) return;
+      final index = widget.activeIndex;
+      if (index < 0 || index >= _pointKeys.length) return;
+
+      final target = _pointKeys[index].currentContext;
+      final item = target?.findRenderObject();
+      final viewport = _railViewportKey.currentContext?.findRenderObject();
+      if (target == null ||
+          item is! RenderBox || !item.attached || !item.hasSize ||
+          viewport is! RenderBox || !viewport.attached || !viewport.hasSize) {
+        return;
+      }
+      final top = viewport.globalToLocal(item.localToGlobal(Offset.zero)).dy;
+      final bottom = top + item.size.height;
+      if (top >= -0.5 && bottom <= viewport.size.height + 0.5) return;
+
+      // Only scroll if the active point leaves the visible rail. A jump
+      // avoids queued animations while the user rapidly scrolls the right.
+      // This scroll is independent of the right-side content controller.
+      Scrollable.ensureVisible(
+        target,
+        alignment: top < 0 ? 0 : 1,
+        duration: Duration.zero,
+      );
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: width,
+      width: widget.width,
       margin: const EdgeInsets.only(left: 10, right: 4, bottom: 8),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -626,7 +730,7 @@ class _PointRail extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  'POINT ${(activeIndex + 1).toString().padLeft(2, '0')} / ${titles.length}',
+                  'POINT ${(widget.activeIndex + 1).toString().padLeft(2, '0')} / ${widget.titles.length}',
                   style: GoogleFonts.robotoCondensed(
                     color: AppTheme.borderGold,
                     fontSize: 14,
@@ -638,46 +742,56 @@ class _PointRail extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Expanded(
-            child: ListView.separated(
-              padding: EdgeInsets.zero,
-              itemCount: titles.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 3),
-              itemBuilder: (context, index) {
-                final active = index == activeIndex;
-                final color = active ? _malPalette.dark : _ruleGold;
-                return GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onTap(index),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    constraints: const BoxConstraints(minHeight: 30),
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: active ? _malPalette.accent : _malPalette.base,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: width < 120 ? 19 : 25,
-                          child: Text('${index + 1}.', style: GoogleFonts.rajdhani(color: color, fontSize: 13, fontWeight: FontWeight.bold)),
-                        ),
-                        Expanded(
-                          child: Text(
-                            titles[index],
-                            softWrap: true,
-                            style: GoogleFonts.rajdhani(
-                              color: color,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
+            child: SizedBox.expand(
+              key: _railViewportKey,
+              child: SingleChildScrollView(
+                primary: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (int index = 0; index < widget.titles.length; index++) ...[
+                      if (index != 0) const SizedBox(height: 3),
+                      Builder(builder: (context) {
+                        final active = index == widget.activeIndex;
+                        final color = active ? _malPalette.dark : _ruleGold;
+                        return GestureDetector(
+                          key: _pointKeys[index],
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => widget.onTap(index),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            constraints: const BoxConstraints(minHeight: 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: active ? _malPalette.accent : _malPalette.base,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: widget.width < 120 ? 19 : 25,
+                                  child: Text('${index + 1}.', style: GoogleFonts.oxanium(color: color, fontSize: 13, fontWeight: FontWeight.bold)),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    widget.titles[index],
+                                    softWrap: true,
+                                    style: GoogleFonts.oxanium(
+                                      color: color,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+                        );
+                      }),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ],
@@ -799,16 +913,16 @@ class _RuleCard extends StatelessWidget {
                       ),
                       child: Text(
                         section.number.padLeft(2, '0'),
-                        style: GoogleFonts.rajdhani(color: Colors.black, fontSize: 12, fontWeight: FontWeight.w900),
+                        style: GoogleFonts.oxanium(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w700),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         section.title.toUpperCase(),
-                        style: GoogleFonts.rajdhani(
+                        style: GoogleFonts.oxanium(
                           color: accent,
-                          fontSize: 16,
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.2,
                         ),
@@ -831,7 +945,7 @@ class _RuleCard extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 5),
                     child: Text(
                       p,
-                      style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 13, height: 1.42, fontWeight: FontWeight.w500),
+                      style: GoogleFonts.montserrat(color: Colors.white, fontSize: 12, height: 1.42, fontWeight: FontWeight.w500),
                     ),
                   ),
                 if (section.statTiles.isNotEmpty)
@@ -863,7 +977,7 @@ class _RuleCard extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     b,
-                                    style: GoogleFonts.rajdhani(color: Colors.white, fontSize: 13, height: 1.35, fontWeight: FontWeight.w500),
+                                    style: GoogleFonts.montserrat(color: Colors.white, fontSize: 12, height: 1.35, fontWeight: FontWeight.w500),
                                   ),
                                 ),
                               ],
@@ -911,7 +1025,7 @@ class _StatRow extends StatelessWidget {
             for (final tile in tiles)
               SizedBox(
                 width: tileWidth,
-                child: _StatTileView(tile: tile, accent: accent),
+                child: _StatTileView(tile: tile, accent: accent, referenceTiles: tiles),
               ),
           ],
         );
@@ -924,7 +1038,12 @@ class _StatTileView extends StatelessWidget {
   final _StatTile tile;
   final Color accent;
 
-  const _StatTileView({required this.tile, required this.accent});
+  final List<_StatTile> referenceTiles;
+  const _StatTileView({
+    required this.tile,
+    required this.accent,
+    required this.referenceTiles,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -940,15 +1059,40 @@ class _StatTileView extends StatelessWidget {
         children: [
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(tile.value, maxLines: 1, softWrap: false,
-                style: GoogleFonts.robotoCondensed(
-                    color: color, fontSize: 14, fontWeight: FontWeight.w800)),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                for (final value in {for (final t in referenceTiles) t.value, tile.value})
+                  Visibility(
+                    visible: value == tile.value,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: Text(value, maxLines: 1, softWrap: false,
+                        style: GoogleFonts.robotoCondensed(
+                            color: color, fontSize: 13, fontWeight: FontWeight.w800)),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 2),
-          Text(
-            tile.label,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.rajdhani(color: Colors.white54, fontSize: 8.5, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              for (final label in {for (final t in referenceTiles) t.label, tile.label})
+                Visibility(
+                  visible: label == tile.label,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    softWrap: true,
+                    style: GoogleFonts.montserrat(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
@@ -967,7 +1111,7 @@ class _RuleTableView extends StatelessWidget {
     final lastIndex = table.headers.length - 1;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final minWidth = table.headers.length == 2 ? 220.0 : 300.0;
+        final minWidth = table.headers.length == 2 ? 260.0 : 360.0;
         final width = constraints.maxWidth < minWidth
             ? minWidth : constraints.maxWidth;
         return SingleChildScrollView(
@@ -995,7 +1139,7 @@ class _RuleTableView extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                           child: Text(
                             h.toUpperCase(),
-                            style: GoogleFonts.rajdhani(color: _ruleGold, fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+                            style: GoogleFonts.montserrat(color: _ruleGold, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.4),
                           ),
                         ),
                     ],
@@ -1008,7 +1152,7 @@ class _RuleTableView extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                             child: Text(
                               table.rows[i][j],
-                              style: GoogleFonts.rajdhani(
+                              style: GoogleFonts.montserrat(
                                 color: table.highlightLastColumn && j == lastIndex ? _ruleGold : Colors.white.withValues(alpha: 0.86),
                                 fontSize: 11.5,
                                 fontWeight: table.highlightLastColumn && j == lastIndex ? FontWeight.w800 : FontWeight.w600,
@@ -1052,7 +1196,7 @@ class _Footnote extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: GoogleFonts.rajdhani(
+              style: GoogleFonts.montserrat(
                 color: color,
                 fontSize: 11,
                 fontWeight: emphasize ? FontWeight.w700 : FontWeight.w600,
@@ -1122,26 +1266,90 @@ class _HomeTilePainter extends CustomPainter {
   bool shouldRepaint(covariant _HomeTilePainter oldDelegate) => oldDelegate.base != base || oldDelegate.accent != accent;
 }
 
+// W — HN2, retaining MAL colours.
 class _InfoTitlePainter extends CustomPainter {
+  Color get accent => _malPalette.accent;
+  Color get base => _malPalette.base;
+  Color get dark => _malPalette.dark;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final outer = Path()..moveTo(1,h/2)..lineTo(17,1)..lineTo(w-17,1)
-      ..lineTo(w-1,h/2)..lineTo(w-17,h-1)..lineTo(17,h-1)..close();
-    canvas.drawPath(outer, Paint()..shader = LinearGradient(
-      begin: Alignment.topCenter, end: Alignment.bottomCenter,
-      colors: [_malPalette.base, _malPalette.dark],
-    ).createShader(Offset.zero & size));
-    canvas.drawPath(outer, Paint()..color = _malPalette.accent..style = PaintingStyle.stroke..strokeWidth = 1.5);
-    final inner = Path()..moveTo(8,h/2)..lineTo(21,5)..lineTo(w-21,5)
-      ..lineTo(w-8,h/2)..lineTo(w-21,h-5)..lineTo(21,h-5)..close();
-    canvas.drawPath(inner, Paint()..color = _malPalette.accent..style = PaintingStyle.stroke..strokeWidth = 0.6);
-    for (final x in [25.0,w-25]) {
-      final y = h/2;
-      canvas.drawPath(Path()..moveTo(x,y-4)..lineTo(x+4,y)..lineTo(x,y+4)
-        ..lineTo(x-4,y)..close(), Paint()..color = AppTheme.borderGold);
+    final w = size.width;
+    final h = size.height;
+    if (w < 32 || h < 12) return;
+
+    final notch = (h * .19).clamp(2.0, w * .08).toDouble();
+    final step = h * .22;
+    final left = 1.0;
+    final right = w - 1;
+    final top = 1.0;
+    final bottom = h - 1;
+
+    final outer = Path()
+      ..moveTo(left, top)
+      ..lineTo(right, top)
+      ..lineTo(right, top + step)
+      ..lineTo(right - notch, top + step)
+      ..lineTo(right - notch, bottom - step)
+      ..lineTo(right, bottom - step)
+      ..lineTo(right, bottom)
+      ..lineTo(left, bottom)
+      ..lineTo(left, bottom - step)
+      ..lineTo(left + notch, bottom - step)
+      ..lineTo(left + notch, top + step)
+      ..lineTo(left, top + step)
+      ..close();
+
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [base, dark],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.miter,
+    );
+
+    // W: slim upper and lower inset rails.
+    final railInset = (h * .50).clamp(5.0, w * .20).toDouble();
+    final railY = h * .14;
+    final railPaint = Paint()
+      ..color = accent.withValues(alpha: .78)
+      ..strokeWidth = .65;
+    canvas.drawLine(
+      Offset(railInset, railY),
+      Offset(w - railInset, railY),
+      railPaint,
+    );
+    canvas.drawLine(
+      Offset(railInset, h - railY),
+      Offset(w - railInset, h - railY),
+      railPaint,
+    );
+
+    // Matching vertical championship accents.
+    final sideX = left + notch + h * .13;
+    final sidePaint = Paint()
+      ..color = _ruleGold
+      ..strokeWidth = 2.1
+      ..strokeCap = StrokeCap.round;
+    for (final x in [sideX, w - sideX]) {
+      canvas.drawLine(
+        Offset(x, h * .27),
+        Offset(x, h * .73),
+        sidePaint,
+      );
     }
   }
+
   @override
   bool shouldRepaint(covariant _InfoTitlePainter oldDelegate) => false;
 }
