@@ -59,9 +59,10 @@ class _LoginScreenState extends State<LoginScreen> {
           elevation: 0,
           insetPadding: const EdgeInsets.all(20),
           constraints: const BoxConstraints(maxWidth: 260),
-          child: SizedBox(
-            width: 260,
-            child: SingleChildScrollView(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: 260,
               child: CustomPaint(
                 painter: const _E4DialogPainter(),
                 child: Padding(
@@ -164,14 +165,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
           showDialog<void>(
             context: context,
+            barrierDismissible: true,
+            barrierColor: Colors.black.withValues(alpha: 0.80),
             builder: (dialogContext) => Dialog(
               backgroundColor: Colors.transparent,
               elevation: 0,
               insetPadding: const EdgeInsets.all(20),
               constraints: const BoxConstraints(maxWidth: 300),
-              child: SizedBox(
-                width: 300,
-                child: SingleChildScrollView(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: 300,
                   child: CustomPaint(
                     painter: const _E4DialogPainter(),
                     child: Padding(
@@ -196,33 +200,46 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          // EP1 — compact CB1 confirmation button.
-                          CustomPaint(
-                            painter: const _ErrorOkButtonPainter(),
-                            child: TextButton(
-                              style: TextButton.styleFrom(
-                                foregroundColor: const Color(0xFF082F5D),
-                                backgroundColor: Colors.transparent,
-                                minimumSize: const Size(44, 44),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 22,
-                                  vertical: 4,
-                                ),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                visualDensity: VisualDensity.standard,
-                                shape: BeveledRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                textStyle: GoogleFonts.oxanium(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
+                          // EP1 / CB1: 34px visible plate within a
+                          // minimum 44px interactive button. Keep H feedback.
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFF082F5D),
+                              backgroundColor: Colors.transparent,
+                              minimumSize: const Size(44, 44),
+                              padding: EdgeInsets.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              visualDensity: VisualDensity.standard,
+                              shape: BeveledRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              textStyle: GoogleFonts.oxanium(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            onPressed: () {
+                              playCommonButtonFeedback(CommonButtonFeedback.standard);
+                              Navigator.of(dialogContext).pop();
+                            },
+                            child: CustomPaint(
+                              painter: const _ErrorOkButtonPainter(),
+                              child: SizedBox(
+                                height: 34,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 22,
+                                    vertical: 4,
+                                  ),
+                                  child: Center(
+                                    widthFactor: 1,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: const Text('OK'),
+                                    ),
+                                  ),
                                 ),
                               ),
-                              onPressed: () {
-                                playCommonButtonFeedback(CommonButtonFeedback.standard);
-                                Navigator.of(dialogContext).pop();
-                              },
-                              child: const Text('OK'),
                             ),
                           ),
                         ],
@@ -252,6 +269,9 @@ class _LoginScreenState extends State<LoginScreen> {
               builder: (context, constraints) {
                 final w = constraints.maxWidth;
                 final h = constraints.maxHeight;
+                if (w <= 0 || h <= 0) {
+                  return const SizedBox.shrink();
+                }
                 final split = w >= 560 && w > h;
                 final scale = (split
                     ? math.min(w / 840, h / 360)
@@ -544,7 +564,7 @@ class _ChampionshipLoginButton extends StatelessWidget {
           'CONTINUE WITH FACEBOOK',
           'CONTINUE AS GUEST',
         ];
-        // Y: retain a responsive gap, without a divider consuming text space.
+        // F: retain a responsive gap, without a divider consuming text space.
         final labelGap = math.min(8 * scale, width * .04);
         final endGap = math.min(5 * scale, width * .025);
 

@@ -49,6 +49,7 @@ class RuleBookScreen extends StatelessWidget {
                                 children: [
                                   Expanded(
                                     child: RuleCard(
+                                      shakeTravel: math.max(0.0, gap / 2 - 1),
                                       title1: 'MINI AUCTION',
                                       title2: 'LITE',
                                       isLocked: false,
@@ -61,6 +62,7 @@ class RuleBookScreen extends StatelessWidget {
                                   SizedBox(width: gap),
                                   Expanded(
                                     child: RuleCard(
+                                      shakeTravel: math.max(0.0, gap / 2 - 1),
                                       title1: 'MINI AUCTION',
                                       title2: 'PRO',
                                       isLocked: true,
@@ -78,6 +80,7 @@ class RuleBookScreen extends StatelessWidget {
                                 children: [
                                   Expanded(
                                     child: RuleCard(
+                                      shakeTravel: math.max(0.0, gap / 2 - 1),
                                       title1: 'MEGA AUCTION',
                                       title2: 'LITE',
                                       isLocked: true,
@@ -88,6 +91,7 @@ class RuleBookScreen extends StatelessWidget {
                                   SizedBox(width: gap),
                                   Expanded(
                                     child: RuleCard(
+                                      shakeTravel: math.max(0.0, gap / 2 - 1),
                                       title1: 'MEGA AUCTION',
                                       title2: 'PRO',
                                       isLocked: true,
@@ -125,9 +129,9 @@ class _RuleBookHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // W + X + Y: same geometry and safe-area spacing as Settings.
+    // I + F: 4px top padding + centered 38px HN2 in 54px row = 12px gap.
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
       child: SizedBox(
         height: 54,
         width: double.infinity,
@@ -199,10 +203,23 @@ class _RuleBookHeader extends StatelessWidget {
                         context.pop();
                       },
                       child: Center(
-                        child: Icon(
-                          Icons.home_outlined,
-                          size: math.min(40.0, side),
-                          color: AppTheme.borderGold,
+                        child: SizedBox.square(
+                          dimension: math.min(42.0, side),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppTheme.borderGold, width: 1.2,
+                              ),
+                            ),
+                            child: Center(
+                              child: Icon(
+                                Icons.home_outlined,
+                                size: math.min(32.0, side * 0.76),
+                                color: AppTheme.borderGold,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -223,6 +240,7 @@ class RuleCard extends StatefulWidget {
   final bool isLocked;
   final Color cardColor;
   final VoidCallback? onTap;
+  final double shakeTravel;
 
   const RuleCard({
     super.key,
@@ -231,6 +249,7 @@ class RuleCard extends StatefulWidget {
     required this.isLocked,
     required this.cardColor,
     this.onTap,
+    this.shakeTravel = 12,
   });
 
   @override
@@ -303,7 +322,7 @@ class _RuleCardState extends State<RuleCard>
     onTap();
   }
 
-  // Y: all cards reserve identical natural label dimensions. Hidden
+  // F: all cards reserve identical natural label dimensions. Hidden
   // references affect layout only, not paint, interaction or semantics.
   Widget _sharedLabel(String label, List<String> references, TextStyle style) {
     return Stack(
@@ -341,7 +360,13 @@ class _RuleCardState extends State<RuleCard>
       child: AnimatedBuilder(
         animation: _shakeAnimation,
         builder: (context, child) => Transform.translate(
-            offset: Offset(_shakeAnimation.value, 0), child: child),
+          // F: preserve the animation curve and duration while reserving
+          // at least 2px clearance if adjacent locked cards shake together.
+            offset: Offset(
+              _shakeAnimation.value *
+                  (widget.shakeTravel.clamp(0.0, 12.0) / 12.0),
+              0,
+            ), child: child),
         child: CustomPaint(
           painter: _HomeTilePainter(widget.cardColor, accent, palette.dark),
           child: LayoutBuilder(
@@ -514,7 +539,7 @@ class _HomeTilePainter extends CustomPainter {
   bool shouldRepaint(covariant _HomeTilePainter oldDelegate) => oldDelegate.base != base || oldDelegate.accent != accent || oldDelegate.dark != dark;
 }
 
-// W — approved HN2 header, matching the common screens.
+// G/I — approved HN2 header, matching the common screens.
 class _InfoTitlePainter extends CustomPainter {
   Color get accent => AppTheme.borderGold;
   static const base = Color(0xFF19466B);

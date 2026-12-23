@@ -99,16 +99,19 @@ class _SplashScreenState extends State<SplashScreen>
           child: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                // Y: use the available safe-area dimensions, not the
+                // F: fit to the available safe-area dimensions, not the
                 // phone's physical pixels. Keep the footer independent.
+                if (constraints.maxWidth <= 0 || constraints.maxHeight <= 0) {
+                  return const SizedBox.shrink();
+                }
                 final compact = constraints.maxHeight < 340 ||
                     constraints.maxWidth < 480;
                 final veryShort = constraints.maxHeight < 220;
                 final horizontalPadding = compact ? 8.0 : 12.0;
                 final verticalPadding = compact ? 6.0 : 12.0;
 
-                // A finite-height fallback prevents RenderFlex overflow
-                // in extremely small windows or during rotation.
+                // F: retain a finite natural canvas for exceptionally short
+                // windows. The whole splash fits without scrolling.
                 final content = SizedBox(
                   width: constraints.maxWidth,
                   height: veryShort ? 220.0 : constraints.maxHeight,
@@ -126,7 +129,7 @@ class _SplashScreenState extends State<SplashScreen>
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  // X: same IBL brand asset as Home.
+                                  // K: same IBL brand asset as Home.
                                   Image.asset(
                                     'assets/images/png/ibl_logo_l4.png',
                                     height: compact ? 125 : 145,
@@ -243,7 +246,12 @@ class _SplashScreenState extends State<SplashScreen>
                 );
 
                 return veryShort
-                    ? SingleChildScrollView(child: content)
+                    ? Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: content,
+                  ),
+                )
                     : content;
               },
             ),

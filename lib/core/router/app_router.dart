@@ -13,14 +13,18 @@ import 'package:hinges_frontend/features/home/presentation/pages/profile_screen.
 import 'package:hinges_frontend/features/home/presentation/pages/rule_book_screen.dart';
 import 'package:hinges_frontend/features/home/presentation/pages/setting_screen.dart';
 import 'package:hinges_frontend/features/home/presentation/pages/shop_screen.dart';
+import 'package:hinges_frontend/features/home/presentation/pages/mini_auction_lite_rule_book_screen.dart';
 import 'package:hinges_frontend/features/login/presentation/pages/forgot_password_screen.dart';
 import 'package:hinges_frontend/features/login/presentation/pages/guest_name_screen.dart';
 import 'package:hinges_frontend/features/login/presentation/pages/login_screen.dart';
 import 'package:hinges_frontend/features/mini_auction/presentation/pages/create_room.dart';
-import 'package:hinges_frontend/features/mini_auction/presentation/pages/mini_auction_screen.dart';
+import 'package:hinges_frontend/features/mini_auction/presentation/pages/mini_auction_screen_lite.dart';
+import 'package:hinges_frontend/features/mini_auction/presentation/pages/classic_room_screen.dart';
+import 'package:hinges_frontend/features/mini_auction/presentation/pages/premium_room_screen.dart';
+import 'package:hinges_frontend/features/mini_auction/presentation/pages/elite_room_screen.dart';
+import 'package:hinges_frontend/features/mini_auction/presentation/pages/royal_room_screen.dart';
 import 'package:hinges_frontend/features/mini_auction/presentation/pages/play_with_friends.dart';
 import '../../features/home/presentation/bloc/home_bloc.dart';
-import '../../features/home/presentation/pages/mini_auction_lite_rule_book_screen.dart';
 import '../../features/login/presentation/pages/sign_up_screen.dart';
 import '../../features/ads/presentation/pages/ad_page.dart';
 import '../../features/home/presentation/pages/home_screen.dart';
@@ -178,16 +182,72 @@ final router = GoRouter(
       },
     ),
     GoRoute(
+      path: miniAuctionLiteRoomPath(MiniAuctionLiteModeEnum.classic),
+      builder: (context, state) {
+        final mode = state.extra;
+        if (mode is! MiniAuctionLiteMode) {
+          return const MiniAuctionLiteDataError(invalidRoute: true);
+        }
+        return ClassicRoomScreen(mode: mode);
+      },
+    ),
+    GoRoute(
+      path: miniAuctionLiteRoomPath(MiniAuctionLiteModeEnum.premium),
+      builder: (context, state) {
+        final mode = state.extra;
+        if (mode is! MiniAuctionLiteMode) {
+          return const MiniAuctionLiteDataError(invalidRoute: true);
+        }
+        return PremiumRoomScreen(mode: mode);
+      },
+    ),
+    GoRoute(
+      path: miniAuctionLiteRoomPath(MiniAuctionLiteModeEnum.elite),
+      builder: (context, state) {
+        final mode = state.extra;
+        if (mode is! MiniAuctionLiteMode) {
+          return const MiniAuctionLiteDataError(invalidRoute: true);
+        }
+        return EliteRoomScreen(mode: mode);
+      },
+    ),
+    GoRoute(
+      path: miniAuctionLiteRoomPath(MiniAuctionLiteModeEnum.royal),
+      builder: (context, state) {
+        final mode = state.extra;
+        if (mode is! MiniAuctionLiteMode) {
+          return const MiniAuctionLiteDataError(invalidRoute: true);
+        }
+        return RoyalRoomScreen(mode: mode);
+      },
+    ),
+    GoRoute(
       path: '/playWithFriends',
       builder: (context, state) {
-        final mode = state.extra as MiniAuctionLiteMode;
-        return PlayWithFriends(mode: mode,);
+        final mode = state.extra;
+        if (mode != null && mode is! MiniAuctionLiteMode) {
+          return const MiniAuctionLiteDataError(invalidRoute: true);
+        }
+        return PlayWithFriends(mode: mode is MiniAuctionLiteMode ? mode : null);
+      },
+    ),
+    GoRoute(
+      path: '/privateRoomSetup',
+      builder: (context, state) {
+        final intent = state.extra;
+        if (intent is! PrivateRoomIntent) {
+          return const MiniAuctionLiteDataError(invalidRoute: true);
+        }
+        return PrivateRoomSetup(intent: intent);
       },
     ),
     GoRoute(
       path: '/createRoom',
       builder: (context, state) {
-        final mode = state.extra as MiniAuctionLiteMode;
+        final mode = state.extra;
+        if (mode is! MiniAuctionLiteMode) {
+          return const MiniAuctionLiteDataError(invalidRoute: true);
+        }
         return BlocProvider(
           create: (context) => sl<GameBloc>()..add(GetRoomCode()),
           child: CreateRoom(mode: mode),
@@ -197,7 +257,10 @@ final router = GoRouter(
     GoRoute(
       path: '/joinRoom',
       builder: (context, state) {
-        final mode = state.extra as MiniAuctionLiteMode;
+        final mode = state.extra;
+        if (mode is! MiniAuctionLiteMode) {
+          return const MiniAuctionLiteDataError(invalidRoute: true);
+        }
         return JoinRoom(mode: mode,);
       },
     ),
@@ -213,7 +276,7 @@ final router = GoRouter(
             // ✅ Only trigger FetchGameData when entering /game root
             if (state.uri.toString().startsWith('/game')) {
               final extra = state.extra as Map<String, dynamic>?;
-           //   print("extra : $extra");
+              //   print("extra : $extra");
               debugPrint("extra : $extra");
               if (extra != null) {
                 bloc.add(

@@ -21,13 +21,14 @@ class _LoadingScreenState extends State<LoadingScreen> {
   Timer? _timer;
 
   // ==========================================
-  // FINALISED FRANCHISE ARRANGEMENT
+  // FC4: FRANCHISE CATALOGUE AND PER-VISIT RANDOM ORDER
   // ==========================================
 
-  static const List<_Franchise> franchises = [
-    // RIGHT SIDE
+  // The catalogue is immutable; its order does not determine display sides.
+  late final List<_Franchise> franchises;
 
-    // L1 - KKR
+  static const List<_Franchise> _franchiseCatalog = [
+    // KKR
     _Franchise(
       'KKR',
       'KOLKATA\nKNIGHT ROCKERS',
@@ -35,7 +36,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       Color(0xFFA484F0),
     ),
 
-    // L2 - LSG
+    // LSG
     _Franchise(
       'LSG',
       'LUCKNOW\nSUPER GALLANTS',
@@ -43,7 +44,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       Color(0xFF59C8F4),
     ),
 
-    // L3 - CSK (Centre)
+    // CSK
     _Franchise(
       'CSK',
       'CHENNAI\nSUPREME KINGS',
@@ -51,7 +52,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       Color(0xFFF6D13C),
     ),
 
-    // L4 - GT
+    // GT
     _Franchise(
       'GT',
       'GUJARAT\nTHUNDERS',
@@ -59,7 +60,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       Color(0xFF9AB5E4),
     ),
 
-    // L5 - PK
+    // PK
     _Franchise(
       'PK',
       'PUNJAB\nKINETICS',
@@ -67,9 +68,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       Color(0xFFF080B6),
     ),
 
-    // LEFT SIDE
-
-    // R1 - DC
+    // DC
     _Franchise(
       'DC',
       'DELHI\nCOMBATS',
@@ -77,7 +76,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       Color(0xFF659DFF),
     ),
 
-    // R2 - RR
+    // RR
     _Franchise(
       'RR',
       'RAJASTHAN\nRANGERS',
@@ -85,7 +84,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       Color(0xFFA66DF5),
     ),
 
-    // R3 - MI (Centre)
+    // MI
     _Franchise(
       'MI',
       'MUMBAI\nIGNITES',
@@ -93,7 +92,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       Color(0xFF2789E8),
     ),
 
-    // R4 - RCB
+    // RCB
     _Franchise(
       'RCB',
       'ROYAL CHAMPIONS\nBENGALURU',
@@ -101,7 +100,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       Color(0xFFF34C53),
     ),
 
-    // R5 - SRH
+    // SRH
     _Franchise(
       'SRH',
       'STORMRISERS\nHYDERABAD',
@@ -117,6 +116,12 @@ class _LoadingScreenState extends State<LoadingScreen> {
   @override
   void initState() {
     super.initState();
+
+    // Shuffle once per LoadingScreen instance. Keep all ten records intact
+    // and the resulting order stable during timer updates and layout rebuilds.
+    franchises = List<_Franchise>.unmodifiable(
+      List<_Franchise>.of(_franchiseCatalog)..shuffle(),
+    );
 
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.landscapeLeft,
@@ -182,21 +187,28 @@ class _LoadingScreenState extends State<LoadingScreen> {
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              // Y: fit the usable safe-area dimensions instead of forcing
+              // F: fit the usable safe-area dimensions instead of forcing
               // every device into a single fixed 900 x 400 canvas.
+              if (constraints.maxWidth <= 0 || constraints.maxHeight <= 0) {
+                return const SizedBox.shrink();
+              }
               final compact = constraints.maxHeight < 360 ||
                   constraints.maxWidth < 680;
               final portrait = constraints.maxHeight > constraints.maxWidth;
               final gap = compact ? 6.0 : 12.0;
               final padding = compact ? 8.0 : 16.0;
               final minimumHeight = portrait ? 480.0 : 220.0;
-              final needsScroll = constraints.maxHeight < minimumHeight;
+              // Keep the natural layout on very short or narrow windows
+              // and scale the whole composition down instead of scrolling.
+              final designWidth = math.max(constraints.maxWidth, 240.0);
+              final needsFit = constraints.maxHeight < minimumHeight ||
+                  constraints.maxWidth < designWidth;
               final height = math.max(
                 constraints.maxHeight, minimumHeight,
               );
 
               final content = SizedBox(
-                width: constraints.maxWidth,
+                width: designWidth,
                 height: height,
                 child: Padding(
                   padding: EdgeInsets.symmetric(
@@ -205,7 +217,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                   ),
                   child: portrait
                   // Rotation / narrow-window fallback. Preserve the
-                  // mirrored groups and team order even here.
+                  // mirrored groups and this visit's shuffled order even here.
                       ? Column(
                     children: [
                       Expanded(
@@ -262,8 +274,13 @@ class _LoadingScreenState extends State<LoadingScreen> {
                 ),
               );
 
-              return needsScroll
-                  ? SingleChildScrollView(child: content)
+              return needsFit
+                  ? Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: content,
+                ),
+              )
                   : content;
             },
           ),
@@ -272,7 +289,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
     );
   }
 
-  // X: retain the same L4 asset, Russo One title, Cinzel slogan
+  // K: retain the same L4 asset, Russo One title, Cinzel slogan
   // and gold DL1 divider as the existing IBL brand.
   Widget _buildCenterSection() {
     return Center(
@@ -293,37 +310,42 @@ class _LoadingScreenState extends State<LoadingScreen> {
     );
   }
 
-  // P8: both sides always have exactly five equal-height rows.
+  // FC4 + F: equal mirrored rows. All names always use their original
+  // two-line layout, with shared text fitting across all ten franchises.
+  static const double _franchiseHeight = 68;
+  static const double _logoJoin = 59;
+  static const double _acronymWidth = 30;
+  static const double _separatorWidth = 1;
+  static const double _separatorGap = 4;
   Widget _buildFranchiseGroup(
       List<_Franchise> teams, {
         required bool reverse,
       }) {
-    return Column(
-      children: [
-        for (final team in teams)
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                // Keep the original 68-high F8 artwork and scale it
-                // uniformly so its logo and combined name/acronym label stay aligned.
-                if (constraints.maxWidth <= 0 ||
-                    constraints.maxHeight <= 0) {
-                  return const SizedBox.shrink();
-                }
-                final availableHeight =
-                math.max(1.0, constraints.maxHeight - 10);
-                final scale = math.min(
-                  1.0,
-                  math.min(
-                    availableHeight / 68.0,
-                    constraints.maxWidth / 180.0,
-                  ),
-                );
-                final designWidth = (constraints.maxWidth / scale)
-                    .clamp(180.0, 270.0)
-                    .toDouble();
+    final labelStyle = GoogleFonts.russoOne(
+      color: const Color(0xFFD5DCE5),
+      fontSize: 12,
+      height: 1.15,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth <= 0 || constraints.maxHeight <= 0) {
+          return const SizedBox.shrink();
+        }
+        final availableHeight = math.max(
+          1.0, constraints.maxHeight / teams.length - 10,
+        );
+        final scale = math.min(1.0, math.min(
+          availableHeight / _franchiseHeight,
+          constraints.maxWidth / 180.0,
+        ));
+        final designWidth = (constraints.maxWidth / scale)
+            .clamp(180.0, 270.0).toDouble();
 
-                return Center(
+        return Column(
+          children: [
+            for (final team in teams)
+              Expanded(
+                child: Center(
                   child: SizedBox(
                     width: constraints.maxWidth,
                     height: availableHeight,
@@ -331,77 +353,97 @@ class _LoadingScreenState extends State<LoadingScreen> {
                       fit: BoxFit.scaleDown,
                       child: SizedBox(
                         width: designWidth,
-                        height: 68,
-                        child: _buildFranchise(team, reverse: reverse),
+                        height: _franchiseHeight,
+                        child: _buildFranchise(
+                          team,
+                          reverse: reverse,
+                          labelStyle: labelStyle,
+                        ),
                       ),
                     ),
                   ),
-                );
-              },
-            ),
-          ),
-      ],
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _buildFranchise(_Franchise team, {required bool reverse}) {
-    final labelStyle = GoogleFonts.russoOne(
-      color: Colors.white,
-      fontSize: 12,
-      height: 1.15,
+  // The hidden text references retain the same natural dimensions in
+  // every row, so FittedBox scales all ten labels consistently. They
+  // do not paint, receive touches or appear in accessibility semantics.
+  Widget _uniformFranchiseText(
+      _Franchise selected, {
+        required TextStyle style,
+        required bool acronym,
+      }) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          for (final item in franchises)
+            Visibility(
+              visible: item.acronym == selected.acronym,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: Text(
+                acronym ? item.acronym : item.fullName,
+                textAlign: TextAlign.center,
+                maxLines: acronym ? 1 : 2,
+                softWrap: false,
+                style: style,
+              ),
+            ),
+        ],
+      ),
     );
+  }
 
-    String caption(_Franchise item, bool mirrored) => mirrored
-        ? '${item.acronym} - ${item.fullName}'
-        : '${item.fullName} - ${item.acronym}';
+  Widget _buildFranchise(
+      _Franchise team, {
+        required bool reverse,
+        required TextStyle labelStyle,
+      }) {
+    // FC4: silver name and acronym remain within the existing pointed
+    // plate, with a franchise-coloured separator at the mirrored tip.
+    final name = Expanded(
+      child: _uniformFranchiseText(
+        team, style: labelStyle, acronym: false,
+      ),
+    );
+    final acronym = SizedBox(
+      width: _acronymWidth,
+      child: _uniformFranchiseText(
+        team, style: labelStyle, acronym: true,
+      ),
+    );
+    final separator = SizedBox(
+      width: _separatorWidth,
+      height: 22,
+      child: ColoredBox(color: team.color),
+    );
+    const gap = SizedBox(width: _separatorGap);
 
     return SizedBox(
       width: double.infinity,
-      height: 68,
+      height: _franchiseHeight,
       child: Stack(children: [
         Positioned(
           top: 15, bottom: 15,
-          left: reverse ? 0 : 59,
-          right: reverse ? 59 : 0,
+          left: reverse ? 0 : _logoJoin,
+          right: reverse ? _logoJoin : 0,
           child: CustomPaint(
             painter: _FranchiseExtensionPainter(team.color, reverse),
             child: Padding(
               padding: EdgeInsets.fromLTRB(reverse ? 14 : 8, 3, reverse ? 8 : 14, 3),
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  // X + Y: all franchise captions share the natural
-                  // reference dimensions of the longest two-line caption.
-                  // Hidden references occupy space but never paint or
-                  // expose duplicate semantics. No label is clipped to a
-                  // guessed text width.
-                  child: Stack(
-                    alignment: Alignment.center,
-                    clipBehavior: Clip.none,
-                    children: [
-                      for (int i = 0; i < franchises.length; i++)
-                        Visibility(
-                          visible: franchises[i].acronym == team.acronym,
-                          maintainSize: true,
-                          maintainAnimation: true,
-                          maintainState: true,
-                          child: Text(
-                            caption(
-                              franchises[i],
-                              franchises[i].acronym == team.acronym
-                                  ? reverse
-                                  : i < 5,
-                            ),
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            softWrap: false,
-                            overflow: TextOverflow.visible,
-                            style: labelStyle,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: reverse
+                    ? [acronym, gap, separator, gap, name]
+                    : [name, gap, separator, gap, acronym],
               ),
             ),
           ),
@@ -658,3 +700,4 @@ class _LoadingCaptionFlourishPainter extends CustomPainter {
   bool shouldRepaint(covariant _LoadingCaptionFlourishPainter oldDelegate) =>
       oldDelegate.mirror != mirror;
 }
+

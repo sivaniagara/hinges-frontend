@@ -29,7 +29,7 @@ enum AuctionModeEnum {
   megaAuctionPro,
 }
 
-/// Z — each auction mode owns a palette. Reuse this palette in its flow
+/// L — each auction mode owns a palette. Reuse this palette in its flow
 /// when those screens are updated; shared navigation remains blue/gold.
 class AuctionModePalette {
   final Color base;
@@ -56,10 +56,21 @@ class AuctionModePalette {
   static AuctionModePalette of(AuctionModeEnum mode) => palettes[mode]!;
 }
 
-/// X — canonical Home icons. Shared functions use gold, not arena tint.
+// V: display only. The actual account name is never written or changed.
+String _homeDisplayName(String name) =>
+    LengthLimitingTextInputFormatter(
+      15,
+      maxLengthEnforcement: MaxLengthEnforcement.enforced,
+    ).formatEditUpdate(
+      TextEditingValue.empty,
+      TextEditingValue(text: name.toUpperCase()),
+    ).text;
+
+/// K — canonical Home icons. Shared functions use gold, not arena tint.
 class HomeFunctionalIcons {
   HomeFunctionalIcons._();
 
+  static const IconData friends = Icons.groups_rounded;
   static const IconData rewards = Icons.ondemand_video_outlined;
   static const IconData shop = Icons.shopping_bag_outlined;
   static const IconData settings = Icons.settings_outlined;
@@ -171,9 +182,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         // Preserve the landscape layout on phones. On an
                         // unusually short or narrow window, allow scrolling
                         // instead of clipping the content or hit targets.
+                        final contentWidth = (constraints.maxWidth - 20)
+                            .clamp(0.0, double.infinity).toDouble();
+                        final splitTop = _splitTopBar(
+                          context, contentWidth, narrow, isLoading, userData,
+                        );
+                        final footerIconSize = compact ? 44.0 : 50.0;
+                        final splitFooter = contentWidth -
+                            2 * _footerSideWidth(context, footerIconSize) - 16 < 120;
                         final minimumHeight = twoColumns
-                            ? 540.0
-                            : (narrow ? 336.0 : 284.0);
+                            ? 620.0
+                            : 320.0 + (splitTop ? 56 : 0) +
+                            (splitFooter ? footerIconSize + 4 : 0);
                         final needsScroll =
                             constraints.maxHeight < minimumHeight;
                         final height = needsScroll
@@ -197,100 +217,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                   context, auctionItems,
                                   compact: compact,
                                   twoColumns: twoColumns,
-                                  narrow: narrow,
                                 ),
                               ),
-                              Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: compact ? 8 : 12,
-                                  vertical: compact ? 2 : 8,
-                                ),
-                                child: LayoutBuilder(
-                                  builder: (context, footerConstraints) {
-                                    final footerIconSize =
-                                    compact ? 44.0 : 50.0;
-                                    // HBL2-B: reserve enough horizontal space
-                                    // for the unchanged side controls.
-                                    double buttonWidth(String label) {
-                                      final painter = TextPainter(
-                                        text: TextSpan(
-                                          text: label,
-                                          style: GoogleFonts.oxanium(
-                                            color: HomeFunctionalIcons.color,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        maxLines: 1,
-                                        textDirection: Directionality.of(context),
-                                        textScaler: MediaQuery.textScalerOf(context),
-                                      )..layout();
-                                      final width =
-                                          footerIconSize + 5 + painter.width;
-                                      painter.dispose();
-                                      return width;
-                                    }
-
-                                    final ruleWidth = buttonWidth('RULE BOOK');
-                                    final exitWidth = buttonWidth('EXIT');
-                                    final sideWidth = ruleWidth > exitWidth
-                                        ? ruleWidth
-                                        : exitWidth;
-                                    final brandWidth =
-                                    (footerConstraints.maxWidth -
-                                        2 * (sideWidth + 10))
-                                        .clamp(0.0, 266.0)
-                                        .toDouble();
-
-                                    // Positioned branding contributes no
-                                    // height: original Row sizes the footer.
-                                    return Stack(
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Flexible(
-                                              child: BottomButton(
-                                                icon: AppImages.ruleBookMenuIcon,
-                                                title: "RULE BOOK",
-                                                iconSize: compact ? 44 : 50,
-                                                onTap: () async {
-                                                  playCommonButtonFeedback(CommonButtonFeedback.navigation);
-                                                  context.push('/ruleBook');
-                                                },
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Flexible(
-                                              child: BottomButton(
-                                                icon: AppImages.exitMenuIcon,
-                                                title: "EXIT",
-                                                iconSize: compact ? 44 : 50,
-                                                onTap: () {
-                                                  playCommonButtonFeedback(CommonButtonFeedback.standard);
-                                                  _showExitGameDialog(context);
-                                                },
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        if (brandWidth > 0)
-                                          Positioned.fill(
-                                            child: IgnorePointer(
-                                              child: Center(
-                                                child: SizedBox(
-                                                  width: brandWidth,
-                                                  child: const _HomeBrand(),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                      ],
-                                    );
-                                  },
-                                ),
-                              ),
+                              _buildFooter(context, compact: compact),
+                              const SizedBox(height: 2),
+                              //const SizedBox(height: 6),
                             ],
                           ),
                         );
@@ -311,6 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (state is HomeError)
                   Positioned.fill(
                     child: GameErrorOverlay(
+                      key: ValueKey(state),
                       message: state.message,
                       onRetry: () {
                         playCommonButtonFeedback(CommonButtonFeedback.standard);
@@ -344,7 +276,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final homeBloc = context.read<HomeBloc>();
     final homeState = homeBloc.state;
     if (homeState is! HomeLoaded) {
-      _showRewardStatus('Something went wrong. Please try again later.');
+      _showRewardStatus(error: true);
       return;
     }
 
@@ -401,11 +333,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       if (failed || !loaded || !adBloc.adService.isRewardedReady) {
         _rewardFlowActive = false;
-        _showRewardStatus(
-          failed
-              ? 'Something went wrong. Please try again later.'
-              : 'No ads available right now. Please try again later.',
-        );
+        _showRewardStatus(error: failed);
         return;
       }
     }
@@ -420,7 +348,7 @@ class _HomeScreenState extends State<HomeScreen> {
         homeBloc.isClosed ||
         adBloc.isClosed) {
       _rewardFlowActive = false;
-      _showRewardStatus('Something went wrong. Please try again later.');
+      _showRewardStatus(error: true);
       return;
     }
 
@@ -479,7 +407,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _rewardFlowActive = false;
       debugPrint('Reward ad display error: $error');
       if (mounted) {
-        _showRewardStatus('Something went wrong. Please try again later.');
+        _showRewardStatus(error: true);
       }
     }
   }
@@ -494,58 +422,11 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: SizedBox(
-          width: 330,
-          child: CustomPaint(
-            painter: _ChampionshipInfoPainter(AppTheme.borderGold),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 14, 16, bottomPadding),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 260,
-                    height: 32,
-                    child: CustomPaint(
-                      painter: _InfoTitlePainter(),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 32),
-                        child: Center(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  HomeFunctionalIcons.rewards,
-                                  color: HomeFunctionalIcons.color,
-                                  size: 22,
-                                ),
-                                const SizedBox(width: 9),
-                                Text(
-                                  title,
-                                  style: GoogleFonts.cinzel(
-                                    color: AppTheme.borderGold,
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ...children,
-                ],
-              ),
-            ),
-          ),
-        ),
+      child: _HomePopupPanel(
+        title: title,
+        leadingIcon: HomeFunctionalIcons.rewards,
+        bottomPadding: bottomPadding,
+        children: children,
       ),
     );
   }
@@ -610,23 +491,39 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _showRewardStatus(String message) {
+  void _showRewardStatus({required bool error}) {
     if (!mounted) return;
     showDialog<void>(
       context: context,
       barrierDismissible: true,
       barrierColor: Colors.black.withValues(alpha: 0.7),
-      builder: (dialogContext) => _rewardPanel(
-        title: 'AD REWARDS',
-        bottomPadding: 12,
-        children: [
-          _rewardMessage(message),
-          const SizedBox(height: 14),
-          _rewardButton('OK', Icons.check_rounded, () {
-            playCommonButtonFeedback(CommonButtonFeedback.standard);
-            Navigator.pop(dialogContext);
-          }),
-        ],
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: _HomePopupPanel(
+          title: error ? 'Something Went Wrong' : 'AD REWARDS',
+          leadingIcon: error ? null : HomeFunctionalIcons.rewards,
+          bottomPadding: 12,
+          children: [
+            if (error) ...[
+              const Icon(Icons.error_outline_rounded,
+                  color: AppTheme.borderGold, size: 32),
+              const SizedBox(height: 8),
+            ],
+            _rewardMessage(error
+                ? 'Please try again later.'
+                : 'No ads available right now. Please try again later.'),
+            const SizedBox(height: 14),
+            _HomeRecoveryButton(
+              label: 'OK',
+              onTap: () {
+                playCommonButtonFeedback(CommonButtonFeedback.standard);
+                Navigator.pop(dialogContext);
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -683,7 +580,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: Text(
-                'CANCEL',
+                'CLOSE',
                 style: GoogleFonts.oxanium(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -711,7 +608,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context) {
         return Dialog(
           backgroundColor: Colors.transparent, // was AppTheme.navyBlue
-          insetPadding: const EdgeInsets.symmetric(horizontal: 20),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           child: ExitDialog(
             title: 'ARE YOU SURE YOU WANT TO EXIT?',
             useCommonFeedback: true,
@@ -724,21 +621,144 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  double _measureText(BuildContext context, String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  double _footerSideWidth(BuildContext context, double iconSize) {
+    final style = GoogleFonts.oxanium(
+      color: HomeFunctionalIcons.color,
+      fontSize: 13,
+      fontWeight: FontWeight.bold,
+    );
+    final rule = _measureText(context, 'RULE BOOK', style);
+    final exit = _measureText(context, 'EXIT', style);
+    return iconSize + 5 + (rule > exit ? rule : exit);
+  }
+
+  double _actionsWidth(double width, bool narrow) =>
+      (width * (narrow ? .41 : .40)).clamp(224.0, 304.0).toDouble();
+
+  // Natural width of the supplied TopUserBar. Use two rows only when the
+  // account controls and actions would otherwise compete for space.
+  bool _splitTopBar(BuildContext context, double width, bool narrow,
+      bool loading, UserDataEntity? userData) {
+    if (width < 460) return true;
+    final name = _measureText(
+      context,
+      loading ? '...' : _homeDisplayName(userData?.userName ?? 'USER'),
+      GoogleFonts.oxanium(
+        fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: .5,
+      ),
+    ).clamp(0.0, 132.0).toDouble();
+    final coins = _measureText(
+      context,
+      (userData?.coinWon ?? 0).toString(),
+      GoogleFonts.robotoCondensed(
+        fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: .3,
+      ),
+    );
+    // Existing spacers, avatar, currency padding, coin and add icon: 163px.
+    return width - _actionsWidth(width, narrow) - 12 < (163 + name + coins) * .82;
+  }
+
+  // HS1 / F / J: reserve real space for the brand and both controls.
+  // On very narrow windows the brand uses a separate row rather than hiding.
+  Widget _buildFooter(BuildContext context, {required bool compact}) {
+    final iconSize = compact ? 44.0 : 50.0;
+    final rule = BottomButton(
+      icon: AppImages.ruleBookMenuIcon,
+      title: 'RULE BOOK',
+      iconSize: iconSize,
+      onTap: () {
+        playCommonButtonFeedback(CommonButtonFeedback.navigation);
+        context.push('/ruleBook');
+      },
+    );
+    final exit = BottomButton(
+      icon: AppImages.exitMenuIcon,
+      title: 'EXIT',
+      iconSize: iconSize,
+      onTap: () {
+        playCommonButtonFeedback(CommonButtonFeedback.standard);
+        _showExitGameDialog(context);
+      },
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(10, compact ? 2 : 6, 10, compact ? 4 : 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final sideWidth = _footerSideWidth(context, iconSize);
+          final remaining = constraints.maxWidth - 2 * sideWidth - 16;
+          final brand = Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 266),
+              child: SizedBox(
+                height: iconSize,
+                child: const _HomeBrand(),
+              ),
+            ),
+          );
+          Widget side(Widget button) => SizedBox(
+            height: iconSize,
+            child: button,
+          );
+
+          if (remaining < 120) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: side(rule)),
+                    const SizedBox(width: 8),
+                    Expanded(child: side(exit)),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                brand,
+              ],
+            );
+          }
+          return Row(
+            children: [
+              SizedBox(width: sideWidth, child: side(rule)),
+              const SizedBox(width: 8),
+              Expanded(child: brand),
+              const SizedBox(width: 8),
+              SizedBox(width: sideWidth, child: side(exit)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   /// AS1 angular sports banner + unchanged equal-size arena cards.
   Widget _buildArena(
       BuildContext context,
       List<AuctionItem> items, {
         required bool compact,
         required bool twoColumns,
-        required bool narrow,
       }) {
-    final gap = compact ? 10.0 : 22.0;
-
+    //final gap = compact ? 10.0 : 22.0;
+    final gap = twoColumns
+        ? (compact ? 10.0 : 22.0)
+        : (compact ? 14.0 : 26.0);
     Widget card(AuctionItem item) {
       return AuctionCard(
         image: item.image,
         locked: item.locked,
         mode: item.auctionModeEnum,
+        shakeTravel: gap / 2 - 1,
         onTap: () {
           if (!item.locked && item.route.isNotEmpty) {
             playCommonButtonFeedback(CommonButtonFeedback.selection);
@@ -762,22 +782,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        compact ? 12 : 20, compact ? 5 : 14, compact ? 12 : 20, 0,
+        compact ? 12 : 20, compact ? 0 : 3, compact ? 12 : 20, 4,
       ),
       child: Column(
         children: [
-          // CR1-H: wide screens use the unused centre of the header.
-          // Narrow screens reserve the crown's height here, reclaimed
-          // from the existing empty header spacer (see _buildTopBar).
+          // CR1-H: the crown sits in its own reserved 17px area.
           SizedBox(
-            height: narrow ? 47 : 30,
+            height: 47,
             width: 340,
             child: Stack(
-              clipBehavior: Clip.none,
+              clipBehavior: Clip.hardEdge,
               alignment: Alignment.topCenter,
               children: [
                 Positioned(
-                  top: narrow ? 17 : 0,
+                  top: 17,
                   bottom: 0,
                   left: 0,
                   right: 0,
@@ -805,7 +823,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 Positioned(
-                  top: narrow ? 0 : -17,
+                  top: 0,
                   child: const IgnorePointer(
                     child: SizedBox(
                       width: 26,
@@ -817,12 +835,12 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          SizedBox(height: compact ? 5 : 8),
+          SizedBox(height: compact ? 11 : 14),
           Expanded(
             child: Center(
               child: FractionallySizedBox(
-                widthFactor: compact ? 1 : .90,
-                heightFactor: compact ? 1 : .90,
+                widthFactor: twoColumns ? 1.0 : 0.84,
+                heightFactor: 1.0,
                 child: twoColumns
                     ? Column(
                   children: [
@@ -853,7 +871,9 @@ class _HomeScreenState extends State<HomeScreen> {
       alignment: Alignment.centerLeft,
       child: TopUserBar(
         loading: loading,
-        userData: userData,
+        userData: userData == null ? null : userData.copyWith(
+          userName: _homeDisplayName(userData.userName),
+        ),
         coinIconKey: _coinIconKey,
         onAddTap: () {
           playCommonButtonFeedback(CommonButtonFeedback.navigation);
@@ -889,51 +909,43 @@ class _HomeScreenState extends State<HomeScreen> {
           playCommonButtonFeedback(CommonButtonFeedback.navigation);
           context.push('/settings');
         }),
+        action('', 'PLAY SPECIAL', () {
+          playCommonButtonFeedback(CommonButtonFeedback.navigation);
+          context.push('/playWithFriends');
+        }),
       ],
     );
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 16),
-      child: narrow
-          ? Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Reclaim 17 px of otherwise empty space for the crown:
-          // 33 spacer + 17 crown = the original 50 px spacer.
-          const SizedBox(height: 33),
-          SizedBox(
-            height: 54,
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // PFH2: one compact line of labels; return the saved height to
+          // the Expanded arena rather than resizing its tiles.
+          final actionHeight = compact ? 44.0 : 52.0;
+          if (_splitTopBar(context, constraints.maxWidth, narrow, loading, userData)) {
+            // Preserve readable controls / labels on narrow viewports.
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(height: 52, child: userBar),
+                const SizedBox(height: 4),
+                SizedBox(height: actionHeight, child: actions),
+              ],
+            );
+          }
+          final actionsWidth = _actionsWidth(constraints.maxWidth, narrow);
+          return SizedBox(
+            height: actionHeight,
             child: Row(
               children: [
-                Expanded(flex: 5, child: userBar),
-                const SizedBox(width: 8),
-                Expanded(flex: 4, child: actions),
+                Expanded(child: userBar),
+                const SizedBox(width: 12),
+                SizedBox(width: actionsWidth, child: actions),
               ],
             ),
-          ),
-        ],
-      )
-          : SizedBox(
-        height: compact ? 58 : 68,
-        child: Row(
-          children: [
-            Expanded(flex: 32, child: userBar),
-            const SizedBox(width: 6),
-            // Keep the original centre reservation; branding is below.
-            const Expanded(flex: 36, child: SizedBox.shrink()),
-            const SizedBox(width: 6),
-            Expanded(
-              flex: 32,
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 240),
-                  child: actions,
-                ),
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -1048,6 +1060,7 @@ class AuctionCard extends StatefulWidget {
   final bool locked;
   final AuctionModeEnum mode;
   final VoidCallback onTap;
+  final double shakeTravel;
 
   const AuctionCard({
     super.key,
@@ -1055,6 +1068,7 @@ class AuctionCard extends StatefulWidget {
     required this.locked,
     required this.mode,
     required this.onTap,
+    this.shakeTravel = 12,
   });
 
   @override
@@ -1114,7 +1128,8 @@ class _AuctionCardState extends State<AuctionCard>
       child: AnimatedBuilder(
         animation: _shakeAnimation,
         builder: (context, child) => Transform.translate(
-          offset: Offset(_shakeAnimation.value, 0),
+          offset: Offset(_shakeAnimation.value *
+              (widget.shakeTravel.clamp(0.0, 12.0) / 12), 0),
           child: child,
         ),
         child: LayoutBuilder(
@@ -1166,7 +1181,7 @@ class _AuctionCardState extends State<AuctionCard>
                                   softWrap: false,
                                   style: GoogleFonts.cinzel(
                                     color: Colors.white,
-                                    fontSize: short ? 12.5 : 14,
+                                    fontSize: short ? 14 : 16,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -1316,55 +1331,72 @@ class TopActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glyph = title == 'AD REWARDS'
-        ? HomeFunctionalIcons.rewards
-        : title == 'SHOP'
-        ? HomeFunctionalIcons.shop
-        : HomeFunctionalIcons.settings;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: SizedBox(
-        width: 80,
-        height: iconSize + 16,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
+    final glyph = switch (title) {
+      'PLAY SPECIAL' => HomeFunctionalIcons.friends,
+      'AD REWARDS' => HomeFunctionalIcons.rewards,
+      'SHOP' => HomeFunctionalIcons.shop,
+      _ => HomeFunctionalIcons.settings,
+    };
+    final glyphSize = iconSize == 38
+        ? 27.0
+        : iconSize == 50
+        ? 35.0
+        : iconSize * .76;
+
+    // PFH2: scale the equally sized labels only when necessary. Keep all
+    // four visible glyphs the same size and the entire control tappable.
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 80,
+          height: glyphSize + 17,
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SizedBox(
+              SizedBox.square(
                 key: iconKey,
-                width: iconSize,
-                height: iconSize,
+                dimension: glyphSize,
                 child: Icon(
                   glyph,
-                  size: iconSize * .76,
+                  size: glyphSize,
                   color: HomeFunctionalIcons.color,
                 ),
               ),
-              Stack(
-                alignment: Alignment.center,
-                children: [
-                  for (final label in {
-                    'AD REWARDS', 'SHOP', 'SETTINGS', title,
-                  })
-                    Visibility(
-                      visible: label == title,
-                      maintainSize: true,
-                      maintainAnimation: true,
-                      maintainState: true,
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        softWrap: false,
-                        style: GoogleFonts.oxanium(
-                          color: HomeFunctionalIcons.color,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
+              const SizedBox(height: 2),
+              SizedBox(
+                height: 15,
+                width: double.infinity,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      for (final label in {
+                        'AD REWARDS', 'SHOP', 'SETTINGS', 'PLAY SPECIAL', title,
+                      })
+                        Visibility(
+                          visible: label == title,
+                          maintainSize: true,
+                          maintainAnimation: true,
+                          maintainState: true,
+                          child: Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: GoogleFonts.oxanium(
+                              color: HomeFunctionalIcons.color,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                ],
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -1403,7 +1435,7 @@ class BottomButton extends StatelessWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: alignment,
-        // Y: reserve the same natural size for both entire icon-label
+        // F: reserve the same natural size for both entire icon-label
         // groups, not just the label. The visible icon and label are
         // always adjacent, with the original 5px layout gap.
         child: Stack(
@@ -1466,7 +1498,9 @@ class GameLoadingOverlay extends StatelessWidget {
 }
 
 /// ================= ERROR OVERLAY =================
-class GameErrorOverlay extends StatelessWidget {
+class GameErrorOverlay extends StatefulWidget {
+  // Retain the public constructor for existing callers; never display raw
+  // server/exception text to users.
   final String message;
   final VoidCallback onRetry;
 
@@ -1477,50 +1511,185 @@ class GameErrorOverlay extends StatelessWidget {
   });
 
   @override
+  State<GameErrorOverlay> createState() => _GameErrorOverlayState();
+}
+
+class _GameErrorOverlayState extends State<GameErrorOverlay> {
+  bool _dismissed = false;
+
+  @override
   Widget build(BuildContext context) {
+    // Preserve the original protection against interacting with an unloaded
+    // Home screen. Outside tap dismisses the ordinary error pop-up, leaving
+    // a safe reload affordance instead of enabling unavailable actions.
     return Material(
-      child: Container(
-        color: Colors.black.withValues(alpha: 0.7),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.wifi_off, color: Colors.red, size: 60),
-                    const SizedBox(height: 10),
-                    Text(
-                      "CONNECTION LOST",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppTheme.borderGold,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
+      type: MaterialType.transparency,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ModalBarrier(
+            color: Colors.black.withValues(alpha: _dismissed ? .50 : .70),
+            dismissible: !_dismissed,
+            onDismiss: _dismissed ? null : () => setState(() => _dismissed = true),
+            semanticsLabel: 'Dismiss error',
+          ),
+          SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: _dismissed
+                    ? _HomeRecoveryButton(label: 'RELOAD', onTap: widget.onRetry)
+                    : Listener(
+                  behavior: HitTestBehavior.opaque,
+                  child: _HomePopupPanel(
+                    title: 'Something Went Wrong',
+                    bottomPadding: 12,
+                    children: [
+                      const Icon(Icons.error_outline_rounded,
+                          color: AppTheme.borderGold, size: 32),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Please reload to try again.',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.montserrat(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _HomeRecoveryButton(
+                        label: 'RELOAD',
+                        onTap: widget.onRetry,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A/I: the 14 logical px outer padding is outside the scale-down content.
+/// Preserve HN2, championship container geometry and the approved fonts.
+class _HomePopupPanel extends StatelessWidget {
+  final String title;
+  final IconData? leadingIcon;
+  final double bottomPadding;
+  final List<Widget> children;
+
+  const _HomePopupPanel({
+    required this.title,
+    this.leadingIcon,
+    this.bottomPadding = 20,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _ChampionshipInfoPainter(AppTheme.borderGold),
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(16, 14, 16, bottomPadding),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(
+          width: 298,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 260,
+                height: 32,
+                child: CustomPaint(
+                  painter: _InfoTitlePainter(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 26),
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (leadingIcon != null) ...[
+                              Icon(leadingIcon,
+                                  color: HomeFunctionalIcons.color, size: 22),
+                              const SizedBox(width: 9),
+                            ],
+                            Text(
+                              title.toUpperCase(),
+                              style: GoogleFonts.cinzel(
+                                color: AppTheme.borderGold,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      message,
-                      style: const TextStyle(color: Colors.white70),
-                      textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              ...children,
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// EP1 / CB1: 34px visible plate, 44px nominal touch height.
+/// The caller owns the one approved H feedback call.
+class _HomeRecoveryButton extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _HomeRecoveryButton({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        width: 120,
+        height: 44,
+        child: Center(
+          child: SizedBox(
+            width: 120,
+            height: 34,
+            child: CustomPaint(
+              painter: _RewardButtonPainter(),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style: GoogleFonts.oxanium(
+                        color: const Color(0xFF07182D),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    const SizedBox(height: 20),
-                    ElevatedButton(
-                      onPressed: onRetry,
-                      child: const Text("RETRY"),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 // H2: Cricket Arena background.
@@ -1743,7 +1912,7 @@ class _HomeTilePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     if (w < 2 || h < 2) return;
-    const c = 10.0;
+    final c = (size.shortestSide * .25).clamp(1.0, 10.0).toDouble();
     final path = Path()..moveTo(c, 1)..lineTo(w-c, 1)..lineTo(w-1, c)
       ..lineTo(w-1, h-c)..lineTo(w-c, h-1)..lineTo(c, h-1)..lineTo(1, h-c)..lineTo(1, c)..close();
     canvas.drawPath(path, Paint()..shader = LinearGradient(begin: Alignment.topLeft,
@@ -1751,9 +1920,11 @@ class _HomeTilePainter extends CustomPainter {
         .createShader(Offset.zero & size));
     final p = Paint()..color = accent..style = PaintingStyle.stroke..strokeWidth = 1.2;
     canvas.drawPath(path, p);
-    final corners = Path()..moveTo(6, 29)..lineTo(6, 13)..lineTo(13, 6)..lineTo(29, 6)
-      ..moveTo(w-29, h-6)..lineTo(w-13, h-6)..lineTo(w-6, h-13)..lineTo(w-6, h-29);
-    canvas.drawPath(corners, p..strokeWidth = 2);
+    if (size.shortestSide >= 34) {
+      final corners = Path()..moveTo(6, 29)..lineTo(6, 13)..lineTo(13, 6)..lineTo(29, 6)
+        ..moveTo(w-29, h-6)..lineTo(w-13, h-6)..lineTo(w-6, h-13)..lineTo(w-6, h-29);
+      canvas.drawPath(corners, p..strokeWidth = 2);
+    }
   }
   @override
   bool shouldRepaint(covariant _HomeTilePainter oldDelegate) => oldDelegate.palette != palette;
@@ -1792,7 +1963,7 @@ class _ChampionshipInfoPainter extends CustomPainter {
   bool shouldRepaint(covariant _ChampionshipInfoPainter oldDelegate) => oldDelegate.accent != accent;
 }
 
-/// W — approved HN2 header for Ad Rewards.
+/// I — approved HN2 header for Ad Rewards.
 class _InfoTitlePainter extends CustomPainter {
   Color get accent => AppTheme.borderGold;
   static const base = Color(0xFF19466B);
@@ -1844,7 +2015,7 @@ class _InfoTitlePainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.miter,
     );
 
-    // W: slim upper and lower inset rails.
+    // I: slim upper and lower inset rails.
     final railInset = (h * .50).clamp(5.0, w * .20).toDouble();
     final railY = h * .14;
     final railPaint = Paint()

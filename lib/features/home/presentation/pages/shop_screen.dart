@@ -24,10 +24,10 @@ class ShopScreen extends StatelessWidget {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(child: Column(children: [
-          // W + X + Y: 54px row, centered 38px HN2 = 8px top gap.
-          // Symmetric 10px margins and 40px Home in a 50px hit area.
+          // I + K + F: 4px top padding + centered 38px HN2 in 54px row = 12px top gap.
+          // O: 42px Home circle, 32px glyph, original 50px hit area.
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
             child: SizedBox(
               height: 54,
               child: LayoutBuilder(
@@ -54,9 +54,25 @@ class ShopScreen extends StatelessWidget {
                               context.pop();
                             },
                             child: Center(
-                              child: Icon(Icons.home_outlined,
-                                  size: math.min(40.0, side),
-                                  color: AppTheme.borderGold),
+                              child: SizedBox.square(
+                                dimension: math.min(42.0, side),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: AppTheme.borderGold,
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                  child: Center(
+                                    child: Icon(
+                                      Icons.home_outlined,
+                                      size: math.min(32.0, side * 0.76),
+                                      color: AppTheme.borderGold,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -67,50 +83,99 @@ class ShopScreen extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 6),
-          const _ProfileHeading('BUY COINS'),
-          const SizedBox(height: 10),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  // Y: keep the existing three equal cards and reference size.
-                  // Very narrow/short windows scroll rather than over-shrinking.
+                  // J: match the Home screen's arena-to-tiles gap.
+                  final compact = constraints.maxWidth + 40 < 680 ||
+                      constraints.maxHeight + 70 < 360;
+
+                  final gap = compact ? 11.0 : 14.0;
+
+                  // F: retain the previous tile sizing calculations.
                   final width = math.max(440.0, constraints.maxWidth);
-                  final height = math.max(150.0, constraints.maxHeight);
-                  Widget content = SizedBox(
-                    width: width,
-                    height: height,
-                    child: Center(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: SizedBox(
-                          width: 524,
-                          height: 180,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: 22,
-                            children: [
-                              Expanded(child: ShopItemCard(price: '10', coins: '500', image: AppImages.coinsIcon, locked: true)),
-                              Expanded(child: ShopItemCard(price: '50', coins: '2,500', image: AppImages.coinsIcon, locked: true)),
-                              Expanded(child: ShopItemCard(price: '99', coins: '10,000', image: AppImages.coinsIcon, locked: true)),
-                            ],
-                          ),
+                  final height = math.max(
+                    150.0,
+                    constraints.maxHeight - 44,
+                  );
+
+                  final scale = math.min(
+                    1.0,
+                    math.min(width / 524, height / 180),
+                  );
+
+                  final cardsWidth = 524.0 * scale;
+                  final cardsHeight = 180.0 * scale;
+
+                  Widget cards = SizedBox(
+                    width: cardsWidth,
+                    height: cardsHeight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: 524,
+                        height: 180,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 22,
+                          children: [
+                            Expanded(
+                              child: ShopItemCard(
+                                price: '10',
+                                coins: '500',
+                                image: AppImages.coinsIcon,
+                                locked: true,
+                              ),
+                            ),
+                            Expanded(
+                              child: ShopItemCard(
+                                price: '50',
+                                coins: '2,500',
+                                image: AppImages.coinsIcon,
+                                locked: true,
+                              ),
+                            ),
+                            Expanded(
+                              child: ShopItemCard(
+                                price: '99',
+                                coins: '10,000',
+                                image: AppImages.coinsIcon,
+                                locked: true,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   );
-                  if (constraints.maxWidth < 440) {
-                    content = SingleChildScrollView(
+
+                  // F: preserve horizontal fitting on narrow screens.
+                  if (cardsWidth > constraints.maxWidth) {
+                    cards = SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
-                      child: content,
+                      child: cards,
                     );
                   }
-                  if (constraints.maxHeight < 150) {
-                    content = SingleChildScrollView(child: content);
+
+                  final content = Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const _ProfileHeading('BUY COINS'),
+                      SizedBox(height: gap),
+                      cards,
+                    ],
+                  );
+
+                  // F: prevent vertical overflow on short screens.
+                  if (28 + gap + cardsHeight > constraints.maxHeight) {
+                    return SingleChildScrollView(
+                      child: Center(child: content),
+                    );
                   }
-                  return content;
+
+                  return Center(child: content);
                 },
               ),
             ),
@@ -397,7 +462,7 @@ class _HomeTilePainter extends CustomPainter {
   bool shouldRepaint(covariant _HomeTilePainter oldDelegate) => oldDelegate.base != base || oldDelegate.accent != accent;
 }
 
-// W — approved HN2 header.
+// G/I — approved HN2 header.
 class _InfoTitlePainter extends CustomPainter {
   Color get accent => AppTheme.borderGold;
   static const base = Color(0xFF19466B);
@@ -449,7 +514,7 @@ class _InfoTitlePainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.miter,
     );
 
-    // W: slim upper and lower inset rails.
+    // G/I: slim upper and lower inset rails.
     final railInset = (h * .50).clamp(5.0, w * .20).toDouble();
     final railY = h * .14;
     final railPaint = Paint()

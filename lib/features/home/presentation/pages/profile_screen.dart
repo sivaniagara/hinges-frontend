@@ -12,7 +12,7 @@ import '../../../login/presentation/bloc/user_auth_bloc.dart';
 import '../../domain/entities/user_data_entity.dart';
 
 // Old live Profile + PF4 + Royal Circuit + A.
-// M (PS2/rank progression) is deliberately inactive.
+// Z (PS2/rank progression) is deliberately inactive.
 // No changes to user entity, account routes, authentication or server API.
 
 TextStyle _profileText({
@@ -68,37 +68,70 @@ class ProfileScreen extends StatelessWidget {
           child: SafeArea(
             child: Column(
               children: [
+                // I: 4px top + (50 - 34) / 2 = 12px header gap.
+                // The bottom 4px keeps the original total header height.
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(width: 50, height: 50),
-                      const SizedBox(width: 4),
-                      const Expanded(
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          child: WHeader(title: 'USER PROFILE'),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      SizedBox(
-                        width: 50,
+                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 4),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      // F: symmetric reservations keep the header centered.
+                      final side = (constraints.maxWidth * .22)
+                          .clamp(0.0, 50.0).toDouble();
+                      final diameter = side.clamp(0.0, 42.0).toDouble();
+                      final glyphSize = diameter * 32 / 42;
+                      return SizedBox(
                         height: 50,
-                        child: IconButton(
-                          tooltip: 'Home',
-                          padding: EdgeInsets.zero,
-                          iconSize: 40,
-                          color: AppTheme.borderGold,
-                          icon: const Icon(Icons.home_outlined),
-                          onPressed: () {
-                            playCommonButtonFeedback(
-                                CommonButtonFeedback.navigation);
-                            context.pop();
-                          },
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            SizedBox(width: side, height: 50),
+                            const SizedBox(width: 4),
+                            const Expanded(
+                              child: Center(
+                                child: WHeader(title: 'USER PROFILE', height: 34),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            SizedBox(
+                              width: side,
+                              height: 50,
+                              child: IconButton(
+                                tooltip: 'Home',
+                                padding: EdgeInsets.zero,
+                                iconSize: diameter,
+                                color: AppTheme.borderGold,
+                                // O: transparent 42px circle with a 32px Home
+                                // glyph, within the original navigation target.
+                                icon: SizedBox.square(
+                                  dimension: diameter,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: AppTheme.borderGold,
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.home_outlined,
+                                        size: glyphSize,
+                                        color: AppTheme.borderGold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                onPressed: () {
+                                  playCommonButtonFeedback(
+                                      CommonButtonFeedback.navigation);
+                                  context.pop();
+                                },
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
                 ),
                 Expanded(
@@ -116,7 +149,7 @@ class ProfileScreen extends StatelessWidget {
                             ? viewport.maxWidth.clamp(620.0, 1000.0).toDouble()
                             : viewport.maxWidth.clamp(300.0, 450.0).toDouble();
 
-                        // Y: scale the entire natural-height body inside its
+                        // F: scale the entire natural-height body inside its
                         // actual remaining viewport. No scrolling or clipping.
                         return SizedBox.expand(
                           child: FittedBox(

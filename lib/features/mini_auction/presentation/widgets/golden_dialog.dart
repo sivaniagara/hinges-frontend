@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hinges_frontend/core/theme/app_theme.dart';
 import 'package:hinges_frontend/core/utils/app_images.dart';
-import '../pages/mini_auction_screen.dart';
+import '../pages/mini_auction_screen_lite.dart';
+import '../../../home/presentation/pages/home_screen.dart';
 
 class GoldenDialog extends StatelessWidget {
   final MiniAuctionItem miniAuctionItem;
@@ -13,10 +14,10 @@ class GoldenDialog extends StatelessWidget {
   });
 
   Color get accent => const [
-    Color(0xFFCD956C),
-    Color(0xFFC5D1E0),
-    Color(0xFFEAC45E),
-    Color(0xFFA5DDEB),
+    Color(0xFFC99562),
+    Color(0xFFC4CDD8),
+    Color(0xFFE7BB50),
+    Color(0xFFA9D7F2),
   ][miniAuctionItem.miniAuctionLiteModeEnum.index];
 
   String get difficulty => const [
@@ -34,31 +35,31 @@ class GoldenDialog extends StatelessWidget {
   ][miniAuctionItem.miniAuctionLiteModeEnum.index];
 
   String get auctionSequence => const [
-    'Fixed player categories and fixed player order in every auction.',
-    'Fixed player categories and random player order in every auction.',
-    'Random player categories and random player order in every auction.',
-    'Random player categories and random player order with random list order in every auction.',
+    'Player categories and player order are fixed in every auction.',
+    'Player categories are fixed, and player order is random in every auction.',
+    'Player categories and player order are random in every auction.',
+    'Player categories, player order and list order are random in every auction.',
   ][miniAuctionItem.miniAuctionLiteModeEnum.index];
 
   @override
   Widget build(BuildContext context) {
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: SizedBox(
-        width: 350,
-        child: CustomPaint(
-          painter: _ChampionshipInfoPainter(accent),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 9, 18, 11),
+    return CustomPaint(
+      painter: RoomInfoPanelPainter(accent),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: 352,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // C1 ROOM TITLE
+                // GD1 / I: HN2 header with the matching room accent.
                 SizedBox(
-                  width: 250,
+                  width: 280,
                   height: 34,
                   child: CustomPaint(
-                    painter: _InfoTitlePainter(),
+                    painter: RoomInfoHeaderPainter(accent),
                     child: Center(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -69,7 +70,7 @@ class GoldenDialog extends StatelessWidget {
                           child: Text(
                             '${miniAuctionItem.name.toUpperCase()} ROOM',
                             style: GoogleFonts.cinzel(
-                              color: AppTheme.borderGold,
+                              color: accent,
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1.2,
@@ -87,7 +88,7 @@ class GoldenDialog extends StatelessWidget {
                 _buildRow(
                   'ENTRY FEE',
                   _coinValue(miniAuctionItem.fee),
-                  leading: const CustomPaint(painter: _IBLCoinPainter()),
+                  leading: const CustomPaint(painter: MiniAuctionLiteCoinPainter()),
                 ),
 
                 // FIRST PRIZE
@@ -148,7 +149,7 @@ class GoldenDialog extends StatelessWidget {
 
                           Text(
                             'AUCTION SEQUENCE',
-                            style: GoogleFonts.rajdhani(
+                            style: GoogleFonts.montserrat(
                               color: Colors.white,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -160,13 +161,25 @@ class GoldenDialog extends StatelessWidget {
 
                       const SizedBox(height: 5),
 
-                      Text(
-                        auctionSequence,
-                        style: GoogleFonts.exo2(
-                          color: AppTheme.borderGold,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          height: 1.3,
+                      SizedBox(
+                        width: double.infinity,
+                        height: 30,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: SizedBox(
+                            width: 342,
+                            child: Text(
+                              auctionSequence,
+                              softWrap: true,
+                              style: GoogleFonts.montserrat(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                height: 1.25,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -191,14 +204,44 @@ class GoldenDialog extends StatelessWidget {
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
-                    'ONLY QUALIFIED USERS ARE ELIGIBLE FOR PRIZE REWARDS',
+                    'Only Qualified users are eligible for prizes.',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.rajdhani(
+                    style: GoogleFonts.montserrat(
                       color: AppTheme.borderGold,
                       fontSize: 9,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.3,
                     ),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                SizedBox(
+                  height: 20,
+                  child: Row(
+                    children: [
+                      Icon(
+                        miniAuctionItem.locked
+                            ? HomeFunctionalIcons.lock
+                            : Icons.check_circle_outline,
+                        color: accent,
+                        size: 15,
+                      ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            _roomAvailability,
+                            style: GoogleFonts.montserrat(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -207,6 +250,20 @@ class GoldenDialog extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  // Q: report the existing unlock rule only; never unlock a room here.
+  String get _roomAvailability {
+    if (!miniAuctionItem.locked) return 'Room unlocked';
+    final previousRoom = switch (miniAuctionItem.miniAuctionLiteModeEnum) {
+      MiniAuctionLiteModeEnum.classic => null,
+      MiniAuctionLiteModeEnum.premium => 'Classic',
+      MiniAuctionLiteModeEnum.elite => 'Premium',
+      MiniAuctionLiteModeEnum.royal => 'Elite',
+    };
+    return previousRoom == null
+        ? 'Room locked'
+        : 'Play 50 auctions in the $previousRoom Room to unlock.';
   }
 
   // LEFT AND RIGHT SIDE CONTEXT
@@ -224,7 +281,7 @@ class GoldenDialog extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: 5,
-            vertical: 5,
+            vertical: 4,
           ),
           child: Row(
             children: [
@@ -249,7 +306,7 @@ class GoldenDialog extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.rajdhani(
+                  style: GoogleFonts.montserrat(
                     color: Colors.white,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -309,12 +366,12 @@ class GoldenDialog extends StatelessWidget {
   Widget _coinValue(int amount) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      const SizedBox(width: 14, height: 14, child: CustomPaint(painter: _IBLCoinPainter())),
+      const SizedBox(width: 14, height: 14, child: CustomPaint(painter: MiniAuctionLiteCoinPainter())),
 
       const SizedBox(width: 6),
 
       Text(
-        '$amount COINS',
+        '${formatRoomCoins(amount)} COINS',
         style: GoogleFonts.robotoCondensed(
           color: AppTheme.borderGold,
           fontSize: 12,
@@ -328,8 +385,8 @@ class GoldenDialog extends StatelessWidget {
   // RIGHT SIDE DIFFICULTY AND STRATEGY FONT
   Widget _textValue(String value) => Text(
     value,
-    style: GoogleFonts.robotoCondensed(
-      color: AppTheme.borderGold,
+    style: GoogleFonts.oxanium(
+      color: accent,
       fontSize: 12,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.5,
@@ -338,10 +395,10 @@ class GoldenDialog extends StatelessWidget {
 }
 
 // CHAMPIONSHIP INFO BOX PAINTER
-class _ChampionshipInfoPainter extends CustomPainter {
+class RoomInfoPanelPainter extends CustomPainter {
   final Color accent;
 
-  _ChampionshipInfoPainter(this.accent);
+  const RoomInfoPanelPainter(this.accent);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -425,101 +482,107 @@ class _ChampionshipInfoPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(
-      covariant _ChampionshipInfoPainter oldDelegate,
+      covariant RoomInfoPanelPainter oldDelegate,
       ) =>
       oldDelegate.accent != accent;
 }
 
-// C1 TITLE PAINTER
-class _InfoTitlePainter extends CustomPainter {
+// Approved HN2 header geometry.
+class RoomInfoHeaderPainter extends CustomPainter {
+  final Color accent;
+
+  const RoomInfoHeaderPainter(this.accent);
+
+  static const Color base = Color(0xFF19466B);
+  static const Color dark = Color(0xFF061C38);
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+    if (w < 32 || h < 12) return;
+
+    final notch = (h * .19).clamp(2.0, w * .08).toDouble();
+    final step = h * .22;
+    final left = 1.0;
+    final right = w - 1;
+    final top = 1.0;
+    final bottom = h - 1;
 
     final outer = Path()
-      ..moveTo(1, h / 2)
-      ..lineTo(17, 1)
-      ..lineTo(w - 17, 1)
-      ..lineTo(w - 1, h / 2)
-      ..lineTo(w - 17, h - 1)
-      ..lineTo(17, h - 1)
+      ..moveTo(left, top)
+      ..lineTo(right, top)
+      ..lineTo(right, top + step)
+      ..lineTo(right - notch, top + step)
+      ..lineTo(right - notch, bottom - step)
+      ..lineTo(right, bottom - step)
+      ..lineTo(right, bottom)
+      ..lineTo(left, bottom)
+      ..lineTo(left, bottom - step)
+      ..lineTo(left + notch, bottom - step)
+      ..lineTo(left + notch, top + step)
+      ..lineTo(left, top + step)
       ..close();
 
     canvas.drawPath(
       outer,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF19466B),
-            Color(0xFF061C38),
-          ],
+          colors: [base, dark],
         ).createShader(Offset.zero & size),
     );
 
     canvas.drawPath(
       outer,
       Paint()
-        ..color = AppTheme.borderGold
+        ..color = accent
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.miter,
     );
 
-    final inner = Path()
-      ..moveTo(8, h / 2)
-      ..lineTo(21, 5)
-      ..lineTo(w - 21, 5)
-      ..lineTo(w - 8, h / 2)
-      ..lineTo(w - 21, h - 5)
-      ..lineTo(21, h - 5)
-      ..close();
+    // Slim upper and lower inset rails.
+    final railInset = (h * .50).clamp(5.0, w * .20).toDouble();
+    final railY = h * .14;
+    final railPaint = Paint()
+      ..color = accent.withValues(alpha: .78)
+      ..strokeWidth = .65;
 
-    canvas.drawPath(
-      inner,
-      Paint()
-        ..color = AppTheme.borderGold
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.6,
+    canvas.drawLine(
+      Offset(railInset, railY),
+      Offset(w - railInset, railY),
+      railPaint,
+    );
+    canvas.drawLine(
+      Offset(railInset, h - railY),
+      Offset(w - railInset, h - railY),
+      railPaint,
     );
 
-    for (final x in [25.0, w - 25]) {
-      final y = h / 2;
+    // Matching vertical championship accents.
+    final sideX = left + notch + h * .13;
+    final sidePaint = Paint()
+      ..color = accent
+      ..strokeWidth = 2.1
+      ..strokeCap = StrokeCap.round;
 
-      canvas.drawPath(
-        Path()
-          ..moveTo(x, y - 4)
-          ..lineTo(x + 4, y)
-          ..lineTo(x, y + 4)
-          ..lineTo(x - 4, y)
-          ..close(),
-        Paint()..color = AppTheme.borderGold,
+    for (final x in [sideX, w - sideX]) {
+      canvas.drawLine(
+        Offset(x, h * .27),
+        Offset(x, h * .73),
+        sidePaint,
       );
     }
   }
 
   @override
-  bool shouldRepaint(
-      covariant _InfoTitlePainter oldDelegate,
-      ) =>
-      false;
+  bool shouldRepaint(covariant RoomInfoHeaderPainter oldDelegate) =>
+      oldDelegate.accent != accent;
 }
 
-
-class _IBLCoinPainter extends CustomPainter {
-  const _IBLCoinPainter();
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final r = size.shortestSide / 2 - 1;
-    canvas.drawCircle(center, r, Paint()..shader = const LinearGradient(colors: [Color(0xFFFFE7A3), Color(0xFFD6A63F), Color(0xFF9A6B20)]).createShader(Rect.fromCircle(center: center, radius: r)));
-    canvas.drawCircle(center, r, Paint()..color = const Color(0xFFF8D988)..style = PaintingStyle.stroke..strokeWidth = 1);
-    canvas.drawCircle(center, r * .76, Paint()..color = const Color(0xFF936A24)..style = PaintingStyle.stroke..strokeWidth = .8);
-    final text = TextPainter(text: TextSpan(text: 'IBL', style: GoogleFonts.robotoCondensed(fontSize: size.width * .31, fontWeight: FontWeight.w900, color: const Color(0xFF72501B))), textDirection: TextDirection.ltr)..layout();
-    text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
-    text.dispose();
-  }
-  @override
-  bool shouldRepaint(covariant _IBLCoinPainter oldDelegate) => false;
-}
+/// Q: presentation-only formatting; do not change numeric amounts.
+String formatRoomCoins(int amount) => amount.toString().replaceAllMapped(
+  RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',',
+);

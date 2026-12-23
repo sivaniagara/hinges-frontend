@@ -10,7 +10,7 @@ import '../../../../core/utils/so_loud.dart';
 import 'package:hinges_frontend/features/home/presentation/pages/home_screen.dart'
     show AuctionModeEnum, AuctionModePalette, HomeFunctionalIcons;
 
-// MAL-R1 — Z: share the exact palette from the Home Screen.
+// MAL-R1 — L: share the exact palette from the Home Screen.
 final AuctionModePalette _malPalette =
 AuctionModePalette.of(AuctionModeEnum.miniAuctionLite);
 const Color _ruleGold = Color(0xFFF4D58B);
@@ -34,17 +34,17 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
         _RuleSection(
           number: '1',
           title: 'Match Format',
-          icon: Icons.people_outline,
+          icon: Icons.groups_rounded,
           paragraphs: [
-            'Mini Auction Lite is a multiplayer cricket auction where 5 users compete simultaneously. Each auction room consists of 5 participants, with every player representing one randomly allocated franchise.',
+            'Mini Auction Lite is a multiplayer cricket auction in which five users compete simultaneously. Each auction room consists of five participants, with each participant representing one randomly allocated Franchise.',
           ],
         ),
         _RuleSection(
           number: '2',
           title: 'Franchise Allocation',
-          icon: Icons.business_center_outlined,
+          icon: Icons.shield_outlined,
           paragraphs: [
-            'A total of 10 franchises are available in the game. At the beginning of each auction, 5 franchises are randomly assigned to the participating users. Each user represents only the franchise allocated to them for that auction.',
+            'A total of 10 Franchises are available in the game. At the beginning of each auction, 5 Franchises are randomly assigned to the participating users. Each user represents only the Franchise allocated to them for that auction.',
           ],
         ),
       ],
@@ -56,9 +56,9 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
         _RuleSection(
           number: '3',
           title: 'Squad Status',
-          icon: Icons.sports_cricket_outlined,
+          icon: Icons.assignment_outlined,
           paragraphs: [
-            'Every franchise begins the auction with a partially completed squad — 12 total player slots, 7 already filled, 5 to be filled during the auction.',
+            'Every Franchise begins the auction with a partially completed squad: 12 total player slots, 7 already filled, and 5 to be filled during the auction.',
           ],
           statTiles: const [
             _StatTile('SQUAD RATING', '59.5'),
@@ -71,7 +71,7 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
         _RuleSection(
           number: '4',
           title: 'Squad Composition Rules',
-          icon: Icons.assignment_turned_in_outlined,
+          icon: Icons.grid_view_rounded,
           paragraphs: ['To successfully complete the squad, users must fill the remaining five vacancies as follows:'],
           table: const _RuleTable(
             headers: ['Role', 'Total', 'Filled', 'Auction'],
@@ -88,7 +88,7 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
         _RuleSection(
           number: '5',
           title: 'Category Requirements',
-          icon: Icons.category_outlined,
+          icon: Icons.layers_outlined,
           paragraphs: ['The completed squad must also satisfy the player category distribution. Remaining players required:'],
           table: const _RuleTable(
             headers: ['Category', 'Total', 'Filled', 'Auction'],
@@ -105,7 +105,7 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
         _RuleSection(
           number: '6',
           title: 'Bowling Combination',
-          icon: Icons.sports_baseball_outlined,
+          icon: Icons.sports_cricket_outlined,
           paragraphs: [
             'Every completed squad must contain a balanced bowling attack. Across the combined All-Rounder and Bowler positions (7 players), the squad must include:',
           ],
@@ -120,18 +120,18 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
         _RuleSection(
           number: '7',
           title: 'Auction Structure',
-          icon: Icons.timeline_outlined,
+          icon: Icons.format_list_numbered_rounded,
           paragraphs: [
-            'The auction consists of 5 rounds. Rounds 1–4 consist of role-based player sets, randomized for every auction room:',
+            'The auction consists of 5 rounds. Rounds 1 to 4 consist of role-based player sets, randomised for every auction room:',
           ],
           bullets: const ['Batsmen Set', 'Wicket-Keepers Set', 'All-Rounders Set', 'Bowlers Set'],
-          footnote: 'Round 5 is always the Accelerated Set and is fixed as the final round. A Round Break (30 Seconds) is provided after each round to review squads and plan strategy.',
+          footnote: 'Round 5 is always the Accelerated Set and is fixed as the final round. A 30-second Round Break is provided after each round to review squads and plan strategy.',
         ),
         _RuleSection(
           number: '8',
           title: 'Player Information',
-          icon: Icons.assignment_outlined,
-          paragraphs: ['Every player presented during the auction includes:'],
+          icon: Icons.badge_outlined,
+          paragraphs: ['The following information is provided for every player during the auction:'],
           bullets: const [
             'Player Name',
             'Base Price',
@@ -152,15 +152,15 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
         _RuleSection(
           number: '9',
           title: 'Bidding Rules',
-          icon: Icons.attach_money_outlined,
-          paragraphs: ['Each successful bid increases the player\'s price by ₹0.25 Crore (25 Lakhs). Users:'],
+          icon: Icons.gavel_rounded,
+          paragraphs: ['Each successful Bid increases the player\'s price by ₹0.25 Crore (₹25 Lakh). Users:'],
           bullets: const [
-            'Cannot bid beyond their remaining purse.',
+            'Cannot Bid beyond their Remaining Purse.',
             'Cannot purchase players for already completed squad slots.',
             'Must maintain sufficient purse throughout the auction.',
             'Must ensure every purchase contributes towards mandatory squad requirements.',
           ],
-          footnote: 'Any invalid bid shall not be accepted by the Auctioneer.',
+          footnote: 'Any invalid Bid shall not be accepted by the Auctioneer.',
         ),
         _RuleSection(
           number: '10',
@@ -176,22 +176,22 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
             'Every mandatory bowling combination requirement must be satisfied.',
             'The squad must be completed within the available purse and auction rules.',
           ],
-          footnote: 'Only Qualified users shall be eligible to appear in the final rankings and compete for prize rewards.',
+          footnote: 'Only Qualified users shall be eligible to appear in the final rankings and compete for prizes.',
           emphasizeFootnote: true,
         ),
         _RuleSection(
           number: '11',
           title: 'Accelerated Set',
-          icon: Icons.speed_outlined,
+          icon: Icons.fast_forward_rounded,
           paragraphs: [
-            'The fifth and final round is known as the Accelerated Set — the final opportunity to complete any remaining squad requirements before the auction concludes.',
-            'Users are encouraged to strategically manage their purse during earlier rounds so they can effectively utilize the Accelerated Set if required.',
+            'The fifth and final round is known as the Accelerated Set. It is the final opportunity to complete any remaining squad requirements before the auction concludes.',
+            'Users are encouraged to strategically manage their purse during earlier rounds so they can effectively utilise the Accelerated Set if required.',
           ],
         ),
         _RuleSection(
           number: '12',
           title: 'Disqualification',
-          icon: Icons.warning_amber_outlined,
+          icon: Icons.cancel_outlined,
           paragraphs: ['A user shall be Disqualified if:'],
           bullets: const [
             'One or more required squad slots remain incomplete.',
@@ -200,7 +200,7 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
             'The mandatory bowling combination requirements are not met.',
             'The squad violates any auction rule or eligibility requirement.',
           ],
-          footnote: 'Disqualified users shall not be considered for rankings or prize rewards.',
+          footnote: 'Disqualified users shall not be considered for rankings or prizes.',
           emphasizeFootnote: true,
         ),
       ],
@@ -212,9 +212,9 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
         _RuleSection(
           number: '13',
           title: 'Prize Eligibility',
-          icon: Icons.redeem_outlined,
+          icon: Icons.card_giftcard_rounded,
           paragraphs: [
-            'Only users who successfully qualify before the completion of the auction shall be eligible for prize rewards. Disqualified users shall not receive any prize rewards irrespective of:',
+            'Only users who successfully qualify before the completion of the auction shall be eligible for prizes. Disqualified users shall not receive any prizes regardless of:',
           ],
           bullets: const ['Final Squad Rating', 'Remaining Purse', 'Number of Players Purchased', 'Individual Player Ratings'],
         ),
@@ -222,28 +222,28 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
           number: '14',
           title: 'Points Table',
           icon: Icons.leaderboard_outlined,
-          paragraphs: ['The Points Table displays live standings of all participating users and their franchises throughout the auction, determined based on:'],
+          paragraphs: ['The Points Table displays live standings of all participating users and their Franchises throughout the auction, determined based on:'],
           bullets: const ['Total Squad Rating', 'Remaining Purse'],
           footnote: 'The Points Table updates in real time as users purchase players. Monitor it regularly to adjust your bidding strategy.',
         ),
         _RuleSection(
           number: '15',
           title: 'Result',
-          icon: Icons.military_tech_outlined,
+          icon: Icons.emoji_events_rounded,
           paragraphs: ['Once the auction concludes, only Qualified users are considered for final rankings, determined using the following order of priority:'],
           bullets: const [
-            'Primary Criteria — ranked by Final Squad Rating. Top 3 receive Gold, Silver, Bronze.',
-            'Tie-Breaker 1 — if Final Squad Rating ties, higher Remaining Purse ranks higher.',
-            'Tie-Breaker 2 — if both tie, the highest-rated Indian Capped Player (ICP) ranks higher.',
+            'Primary Criteria: Ranked by Final Squad Rating. The top three receive Gold, Silver and Bronze, respectively.',
+            'Tie-Breaker 1: If Final Squad Ratings are equal, the user with the higher Remaining Purse ranks higher.',
+            'Tie-Breaker 2: If both are equal, the highest-rated Indian Capped Player (ICP) determines the ranking.',
           ],
           footnote: 'Build squads with higher-rated players while managing your purse efficiently throughout the auction.',
         ),
         _RuleSection(
           number: '16',
           title: "Auctioneer's Decision",
-          icon: Icons.gavel_rounded,
+          icon: Icons.balance_rounded,
           paragraphs: [
-            "The Auctioneer's decisions regarding auction proceedings, bid acceptance, player allocation, rule interpretation, technical validations, qualification, final rankings, and result declaration shall be final and binding on all participating users.",
+            "The Auctioneer's decisions regarding auction proceedings, Bid acceptance, player allocation, rule interpretation, technical validations, qualification, final rankings, and result declaration shall be final and binding on all participating users.",
           ],
         ),
         _RuleSection(
@@ -438,7 +438,19 @@ class _RuleBookScreenState extends State<MiniAuctionLiteRuleBookScreen> {
                                                     child: Column(
                                                       crossAxisAlignment: CrossAxisAlignment.stretch,
                                                       children: [
-                                                        Center(child: Text('ABBREVIATIONS', style: GoogleFonts.oxanium(color: category.accent, fontSize: 15, fontWeight: FontWeight.w700))),
+                                                        Center(
+                                                          child: FittedBox(
+                                                            fit: BoxFit.scaleDown,
+                                                            child: Row(
+                                                              mainAxisSize: MainAxisSize.min,
+                                                              children: [
+                                                                _RulePointIcon(section: section, size: 22, color: _ruleGold),
+                                                                const SizedBox(width: 8),
+                                                                Text('ABBREVIATIONS', style: GoogleFonts.oxanium(color: category.accent, fontSize: 15, fontWeight: FontWeight.w700)),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                        ),
                                                         const SizedBox(height: 10),
                                                         _RuleTableView(table: section.table!, accent: category.accent),
                                                       ],
@@ -477,8 +489,9 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // W + X: 8px top gap (54px row, 38px HN2), 10px side margins,
-    // symmetric side reservations and 40px Return in a 50px hit area.
+    // I exemption: approved 8px top gap (54px row, 38px HN2),
+    // 10px side margins and symmetric reservations. K: retain the
+    // 40px Return glyph and original 50px hit area; O is Home-only.
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: LayoutBuilder(
@@ -865,6 +878,77 @@ class _RuleSection {
   });
 }
 
+// RI2 — consistent visible gold rule icons plus the original faint
+// watermark. A cricket ball with a stitched seam replaces the baseball.
+class _RulePointIcon extends StatelessWidget {
+  final _RuleSection section;
+  final double size;
+  final Color color;
+
+  const _RulePointIcon({required this.section, required this.size, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    if (section.number == '6') {
+      return ExcludeSemantics(
+        child: SizedBox.square(
+          dimension: size,
+          child: CustomPaint(painter: _CricketBallIconPainter(color)),
+        ),
+      );
+    }
+    return Icon(section.icon, size: size, color: color);
+  }
+}
+
+class _CricketBallIconPainter extends CustomPainter {
+  final Color color;
+  const _CricketBallIconPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final side = size.shortestSide;
+    final origin = Offset((size.width - side) / 2, (size.height - side) / 2);
+    canvas.save();
+    canvas.translate(origin.dx, origin.dy);
+    canvas.scale(side / 40);
+    final outline = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(const Offset(20, 20), 16, outline);
+    final seam = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(Path()
+      ..moveTo(7, 10)
+      ..quadraticBezierTo(10, 25, 30, 33)
+      ..moveTo(11, 7)
+      ..quadraticBezierTo(15, 23, 33, 29), seam);
+    final stitch = Paint()
+      ..color = color
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round;
+    for (final pair in const [
+      [Offset(10, 14), Offset(14, 12)],
+      [Offset(13, 20), Offset(17, 18)],
+      [Offset(17, 25), Offset(21, 23)],
+      [Offset(23, 29), Offset(26, 26)],
+    ]) {
+      canvas.drawLine(pair[0], pair[1], stitch);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _CricketBallIconPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
 class _RuleCard extends StatelessWidget {
   final _RuleSection section;
   final Color accent;
@@ -891,7 +975,7 @@ class _RuleCard extends StatelessWidget {
               Positioned(
                 right: -6,
                 top: -6,
-                child: Icon(section.icon, size: 54, color: accent.withValues(alpha: 0.07)),
+                child: _RulePointIcon(section: section, size: 54, color: accent.withValues(alpha: 0.07)),
               ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -916,7 +1000,9 @@ class _RuleCard extends StatelessWidget {
                         style: GoogleFonts.oxanium(color: Colors.black, fontSize: 11, fontWeight: FontWeight.w700),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
+                    _RulePointIcon(section: section, size: 22, color: _ruleGold),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         section.title.toUpperCase(),

@@ -24,6 +24,7 @@ class SettingScreen extends StatefulWidget {
 class _SettingScreenState extends State<SettingScreen> {
   bool isSoundOn = true;
   bool isVibrateOn = true;
+  bool _isErrorDialogOpen = false;
 
   @override
   void initState() {
@@ -32,25 +33,53 @@ class _SettingScreenState extends State<SettingScreen> {
   }
 
   Future<void> _loadSettings() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() {
-      isSoundOn = prefs.getBool('isSoundOn') ?? true;
-      isVibrateOn = prefs.getBool('isVibrateOn') ?? true;
-    });
-    updateFeedbackSettings(sound: isSoundOn, vibration: isVibrateOn);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        isSoundOn = prefs.getBool('isSoundOn') ?? true;
+        isVibrateOn = prefs.getBool('isVibrateOn') ?? true;
+      });
+      updateFeedbackSettings(sound: isSoundOn, vibration: isVibrateOn);
+    } catch (error) {
+      debugPrint('Settings load failed: $error');
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _showSettingsError('PLEASE TRY AGAIN LATER');
+        }
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    }
   }
 
   Future<void> _saveSoundSetting(bool value) async {
+    // H: apply the setting before the button feedback.
     updateFeedbackSettings(sound: value);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('isSoundOn', value);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setBool('isSoundOn', value);
+      if (!saved) {
+        await _showSettingsError('PLEASE TRY AGAIN');
+      }
+    } catch (error) {
+      debugPrint('Sound preference save failed: $error');
+      await _showSettingsError('PLEASE TRY AGAIN');
+    }
   }
 
   Future<void> _saveVibrateSetting(bool value) async {
     updateFeedbackSettings(vibration: value);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('isVibrateOn', value);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setBool('isVibrateOn', value);
+      if (!saved) {
+        await _showSettingsError('PLEASE TRY AGAIN');
+      }
+    } catch (error) {
+      debugPrint('Vibration preference save failed: $error');
+      await _showSettingsError('PLEASE TRY AGAIN');
+    }
   }
 
   Future<void> _openPolicy(String url) async {
@@ -59,13 +88,114 @@ class _SettingScreenState extends State<SettingScreen> {
       if (await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
         return;
       }
-    } catch (_) {
-      // Show a message if the browser cannot be opened.
+    } catch (error) {
+      debugPrint('Policy launch failed: $error');
     }
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Unable to open the website.')),
-    );
+    await _showSettingsError('PLEASE TRY AGAIN LATER');
+  }
+
+  // N + I: the same EP1 angular plate and CB1 OK design as Google login.
+  Future<void> _showSettingsError(String message) async {
+    if (!mounted || _isErrorDialogOpen ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
+    _isErrorDialogOpen = true;
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        barrierColor: Colors.black54,
+        builder: (dialogContext) => Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          insetPadding: const EdgeInsets.all(20),
+          constraints: const BoxConstraints(maxWidth: 300),
+          child: SizedBox(
+            width: 300,
+            child: SingleChildScrollView(
+              child: CustomPaint(
+                painter: const _E4DialogPainter(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 16,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        color: Color(0xFFF4D58B),
+                        size: 28,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'SOMETHING WENT WRONG\n$message',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.montserrat(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      // F: 44 px touch height; CB1 stays 34 px high.
+                      SizedBox(
+                        height: 44,
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: const Color(0xFF082F5D),
+                            backgroundColor: Colors.transparent,
+                            minimumSize: const Size(48, 44),
+                            padding: EdgeInsets.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.standard,
+                            shape: BeveledRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            textStyle: GoogleFonts.oxanium(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          onPressed: () {
+                            playCommonButtonFeedback(
+                              CommonButtonFeedback.standard,
+                            );
+                            Navigator.of(dialogContext).pop();
+                          },
+                          child: CustomPaint(
+                            painter: const _ErrorOkButtonPainter(),
+                            child: SizedBox(
+                              height: 34,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 22,
+                                ),
+                                child: Center(
+                                  widthFactor: 1,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: const Text('OK'),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    } finally {
+      _isErrorDialogOpen = false;
+    }
   }
 
   @override
@@ -78,10 +208,10 @@ class _SettingScreenState extends State<SettingScreen> {
           backgroundColor: Colors.transparent,
           body: SafeArea(
             child: Column(children: [
-              // W + X + Y: 8 px header top gap, symmetric 10 px
+              // I + K + F: 12 px header top gap, symmetric 10 px
               // side margins, 40 px Home icon in a 50 px touch area.
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
                 child: SizedBox(
                   height: 54,
                   child: LayoutBuilder(
@@ -156,10 +286,24 @@ class _SettingScreenState extends State<SettingScreen> {
                                   context.pop();
                                 },
                                 child: Center(
-                                  child: Icon(
-                                    Icons.home_outlined,
-                                    size: math.min(40.0, side),
-                                    color: AppTheme.borderGold,
+                                  child: SizedBox.square(
+                                    dimension: math.min(42.0, side),
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: AppTheme.borderGold,
+                                          width: 1.2,
+                                        ),
+                                      ),
+                                      child: Center(
+                                        child: Icon(
+                                          Icons.home_outlined,
+                                          size: math.min(32.0, side * 0.76),
+                                          color: AppTheme.borderGold,
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -175,30 +319,34 @@ class _SettingScreenState extends State<SettingScreen> {
                 return Center(child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 400),
-                      child: Column(mainAxisSize: MainAxisSize.min, spacing: 10, children: [
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
                         _tile(title: 'GAME SOUND', icon: Icons.volume_up_outlined,
                             palette: AuctionModePalette.of(AuctionModeEnum.miniAuctionLite),
-                            active: isSoundOn, offLabel: 'MUTE', onToggle: (val) {
+                            active: isSoundOn, offLabel: 'OFF', onToggle: (val) {
                               setState(() => isSoundOn = val);
                               _saveSoundSetting(val);
-                              // New preference takes effect before V feedback.
+                              // New preference takes effect before H feedback.
                               playCommonButtonFeedback(
                                 CommonButtonFeedback.standard,
                               );
                             }),
+                        const SizedBox(height: 10),
                         _tile(title: 'VIBRATE', icon: Icons.vibration,
                             palette: AuctionModePalette.of(AuctionModeEnum.miniAuctionPro),
                             active: isVibrateOn, offLabel: 'OFF', onToggle: (val) {
                               setState(() => isVibrateOn = val);
                               _saveVibrateSetting(val);
-                              // New preference takes effect before V feedback.
+                              // New preference takes effect before H feedback.
                               playCommonButtonFeedback(
                                 CommonButtonFeedback.standard,
                               );
                             }),
+                        // J / ST1: separate preferences from legal information.
+                        const SizedBox(height: 28),
                         _tile(title: 'TERMS AND CONDITIONS', icon: Icons.description_outlined,
                             palette: AuctionModePalette.of(AuctionModeEnum.megaAuctionLite),
                             onTap: () => _openPolicy('https://hingesgames.com/terms-and-conditions')),
+                        const SizedBox(height: 10),
                         _tile(title: 'PRIVACY POLICY', icon: Icons.verified_user_outlined,
                             palette: AuctionModePalette.of(AuctionModeEnum.megaAuctionPro),
                             onTap: () => _openPolicy('https://hingesgames.com/privacy-policy')),
@@ -219,7 +367,7 @@ class _SettingScreenState extends State<SettingScreen> {
     'PRIVACY POLICY': false,
   };
 
-  // X/Y: a common readable font size, calculated from the available room
+  // K/F: a common readable font size, calculated from the available room
   // for each label (toggle rows need more room for their controls).
   TextStyle _tileLabelStyle(
       BuildContext context,
@@ -347,7 +495,7 @@ class _SettingScreenState extends State<SettingScreen> {
             final actionGap = math.min(8.0, width * .03);
             final arrowTouch = math.min(44.0, width * .35);
 
-            // Y: if genuinely narrow, let the content wrap and let controls
+            // F: if genuinely narrow, let the content wrap and let controls
             // sit on their own row rather than intersecting other elements.
             if (width < 230) {
               final wrappedStyle = GoogleFonts.oxanium(
@@ -545,7 +693,7 @@ class _HomeTilePainter extends CustomPainter {
   bool shouldRepaint(covariant _HomeTilePainter oldDelegate) => oldDelegate.base != base || oldDelegate.accent != accent || oldDelegate.dark != dark;
 }
 
-/// W — approved HN2 header for Settings.
+/// G/I — approved HN2 header for Settings.
 class _InfoTitlePainter extends CustomPainter {
   Color get accent => AppTheme.borderGold;
   static const Color base = Color(0xFF19466B);
@@ -631,4 +779,96 @@ class _InfoTitlePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _InfoTitlePainter oldDelegate) => false;
+}
+
+/// Existing EP1 Google-login error plate.
+class _E4DialogPainter extends CustomPainter {
+  const _E4DialogPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    if (w < 4 || h < 4) return;
+    final cut = math.min(12.0, math.min(w, h) / 4);
+    final plate = Path()
+      ..moveTo(cut, 1)
+      ..lineTo(w - cut, 1)
+      ..lineTo(w - 1, cut)
+      ..lineTo(w - 1, h - cut)
+      ..lineTo(w - cut, h - 1)
+      ..lineTo(cut, h - 1)
+      ..lineTo(1, h - cut)
+      ..lineTo(1, cut)
+      ..close();
+    canvas.drawPath(
+      plate,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF19466B), Color(0xFF061C38)],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      plate,
+      Paint()
+        ..color = const Color(0xFFD9B76A)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.bevel,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _E4DialogPainter oldDelegate) => false;
+}
+
+/// Existing CB1 metallic-gold OK button.
+class _ErrorOkButtonPainter extends CustomPainter {
+  const _ErrorOkButtonPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    if (w < 2 || h < 2) return;
+    final cut = math.min(8.0, math.min(w, h) / 4);
+
+    final path = Path()
+      ..moveTo(cut, 1)
+      ..lineTo(w - cut, 1)
+      ..lineTo(w - 1, cut)
+      ..lineTo(w - 1, h - cut)
+      ..lineTo(w - cut, h - 1)
+      ..lineTo(cut, h - 1)
+      ..lineTo(1, h - cut)
+      ..lineTo(1, cut)
+      ..close();
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFFF4D58B),
+            Color(0xFFD6A63F),
+            Color(0xFFB1812D),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFFFFE7A3)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..strokeJoin = StrokeJoin.bevel,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ErrorOkButtonPainter oldDelegate) => false;
 }

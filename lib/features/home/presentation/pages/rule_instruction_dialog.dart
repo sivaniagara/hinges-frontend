@@ -8,13 +8,13 @@ import 'package:hinges_frontend/features/home/presentation/pages/home_screen.dar
     show AuctionModeEnum, AuctionModePalette, HomeFunctionalIcons;
 
 /// RI1 — Mini Auction Lite rule instructions.
-/// X: shared rule-book icon and matching gold.
-/// Y: safe, scrollable, responsive layout.
-/// Z: exact Mini Auction Lite palette from the Home Screen.
+/// K: shared rule-book icon and matching gold.
+/// F: safe, scrollable, responsive layout.
+/// L: exact Mini Auction Lite palette from the Home Screen.
 class RuleInstructionDialog extends StatelessWidget {
   final String title;
   final String description;
-  // V: false by default to protect all active-game dialog callers.
+  // H: false by default to protect all active-game dialog callers.
   // Set true only from the common/pre-game flow before auction gameplay begins.
   final bool useCommonFeedback;
 
@@ -32,18 +32,18 @@ class RuleInstructionDialog extends StatelessWidget {
       title: 'GENERAL ALLOCATION',
       icon: Icons.group_work_rounded,
       rules: [
-        'Each user will be randomly assigned a franchise upon entering the auction room.',
-        'The total purse spent and the combined ratings of pre-selected players will be the same for all users.',
+        'Each user will be randomly assigned a Franchise upon entering the auction room.',
+        'The Total Purse spent and the combined ratings of pre-selected players will be the same for all users.',
       ],
     ),
     _RuleSection(
       title: 'PURSE & BIDDING',
       icon: Icons.gavel_rounded,
       rules: [
-        'Each user will have a remaining purse of ₹25 crore for the auction.',
-        'Each successful bid increases the current price by ₹0.25 crore (₹25 lakh).',
-        "The auctioneer's decision is final.",
-        'Users cannot bid beyond their remaining purse.',
+        'Each user will have a Remaining Purse of ₹25 Crore for the auction.',
+        'Each successful Bid increases the current price by ₹0.25 Crore (₹25 Lakh).',
+        "The Auctioneer's decision is final.",
+        'Users cannot Bid beyond their Remaining Purse.',
       ],
     ),
     _RuleSection(
@@ -53,16 +53,16 @@ class RuleInstructionDialog extends StatelessWidget {
         'Fill 5 slots: 1 batsman, 1 wicket-keeper, 2 all-rounders and 1 bowler.',
         'Player categories: 2 Indian Capped Players (ICP), 2 Foreign Players (FP) and 1 Indian Uncapped Player (IUP).',
         'The completed squad must include all four bowling variations across its all-rounders and bowlers: Right Arm Fast (RAF), Left Arm Fast (LAF), Right Arm Spin (RAS) and Left Arm Spin (LAS). Any two are already filled; complete the remaining two during the auction.',
-        'Users cannot bid for players when the corresponding squad slots are already filled.',
+        'Users cannot Bid for players when the corresponding squad slots are already filled.',
       ],
     ),
     _RuleSection(
       title: 'ROUNDS & STRATEGY',
       icon: Icons.layers_rounded,
       rules: [
-        'The auction consists of 5 rounds. The first four are the Batsmen, Wicket-Keepers, All-Rounders and Bowlers Sets, in randomized order. Round 5 is always the Accelerated Set.',
+        'The auction consists of 5 rounds. The first four rounds use the Batsmen, Wicket-Keepers, All-Rounders and Bowlers sets in a randomised order. Round 5 is always the Accelerated Set.',
         'View upcoming players in the "PLAYERS SET" to plan your strategy.',
-        'View a franchise squad by tapping its logo in the auction room.',
+        'View a Franchise squad by tapping its logo in the auction room.',
       ],
     ),
     _RuleSection(
@@ -70,8 +70,8 @@ class RuleInstructionDialog extends StatelessWidget {
       icon: Icons.emoji_events_rounded,
       rules: [
         'Users must satisfy ALL criteria to qualify for the final rankings.',
-        'Qualified users are ranked in descending order of their final squad ratings.',
-        'Tie-breakers: If final squad ratings are equal, the higher remaining purse ranks first. If both are equal, the higher rating of the highest-rated Indian Capped Player (ICP) determines the ranking.',
+        'Qualified users are ranked in descending order of their Final Squad Ratings.',
+        'Tie-breakers: If Final Squad Ratings are equal, the higher Remaining Purse ranks first. If both are equal, the higher rating of the highest-rated Indian Capped Player (ICP) determines the ranking.',
       ],
     ),
   ];
@@ -143,8 +143,9 @@ class RuleInstructionDialog extends StatelessWidget {
     );
   }
 
-  // W / X: the common pre-game header uses symmetric side space.
-  // Game callers retain their existing CancelHeader and dismissal path.
+  // I exemption: approved 8px header gap (54px row, 38px title).
+  // Common pre-game header uses symmetric side space.
+  // Gameplay callers retain their existing CancelHeader and dismissal path.
   Widget _buildPreGameHeader(BuildContext context, AuctionModePalette palette) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -378,7 +379,7 @@ class _RuleFramePainter extends CustomPainter {
           oldDelegate.cut != cut;
 }
 
-// W — HN2 header, retaining the approved MAL background and gold accents.
+// G/I — HN2 header, retaining the approved MAL background and gold accents.
 class _InstructionHn2Painter extends CustomPainter {
   final AuctionModePalette palette;
   const _InstructionHn2Painter(this.palette);

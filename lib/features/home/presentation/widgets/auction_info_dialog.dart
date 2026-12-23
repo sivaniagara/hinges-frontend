@@ -2,19 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../pages/home_screen.dart';
 
+/// Compact auction information pop-up with single-line responsive fitting.
+/// Retains the four Home mode palettes and the approved HN2 heading.
 class AuctionInfoDialog extends StatelessWidget {
   final AuctionModeEnum mode;
+
   const AuctionInfoDialog({super.key, required this.mode});
 
-  // Z: use the exact same palette as the Home Screen auction tile.
+  // L: match the exact palette of the Home Screen auction tile.
   AuctionModePalette get palette => AuctionModePalette.of(mode);
   Color get accent => palette.accent;
-  // X: match the Home Screen auction hammer icon.
+
+  // K: match the Home Screen auction hammer icon.
   static const IconData _hammerIcon = Icons.gavel_rounded;
 
   String get title => const [
-    'MINI AUCTION LITE', 'MINI AUCTION PRO',
-    'MEGA AUCTION LITE', 'MEGA AUCTION PRO',
+    'MINI AUCTION LITE',
+    'MINI AUCTION PRO',
+    'MEGA AUCTION LITE',
+    'MEGA AUCTION PRO',
   ][mode.index];
 
   @override
@@ -26,13 +32,13 @@ class AuctionInfoDialog extends StatelessWidget {
         child: CustomPaint(
           painter: _ChampionshipInfoPainter(palette),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 SizedBox(
-                  width: 290,
-                  height: 38,
+                  width: 260,
+                  height: 34,
                   child: CustomPaint(
                     painter: _InfoTitlePainter(palette),
                     child: Center(
@@ -51,7 +57,7 @@ class AuctionInfoDialog extends StatelessWidget {
                                 softWrap: false,
                                 style: GoogleFonts.cinzel(
                                   color: accent,
-                                  fontSize: 17,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 1.2,
                                 ),
@@ -64,15 +70,34 @@ class AuctionInfoDialog extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                _buildRow(Icons.groups_outlined, 'PLAYERS',
-                    mode.index.isEven ? '5' : '10'),
-                _buildRow(_hammerIcon, 'AUCTION TYPE',
-                    mode.index < 2 ? 'PARTIAL SQUAD AUCTION' : 'FULL SQUAD AUCTION'),
-                _buildRow(Icons.format_list_numbered, 'AUCTION ROUNDS', '5'),
-                _buildRow(Icons.timer_outlined, 'AUCTION DURATION',
-                    const ['8–12 MINUTES', '16–20 MINUTES',
-                      '20–25 MINUTES', '30–35 MINUTES'][mode.index],
-                    showDivider: false),
+                _buildRow(
+                  Icons.groups_outlined,
+                  'PLAYERS',
+                  mode.index.isEven ? '5' : '10',
+                ),
+                _buildRow(
+                  _hammerIcon,
+                  'AUCTION TYPE',
+                  mode.index < 2
+                      ? 'PARTIAL SQUAD AUCTION'
+                      : 'FULL SQUAD AUCTION',
+                ),
+                _buildRow(
+                  Icons.format_list_numbered,
+                  'AUCTION ROUNDS',
+                  '5',
+                ),
+                _buildRow(
+                  Icons.timer_outlined,
+                  'AUCTION DURATION',
+                  const [
+                    '8–12 MINUTES',
+                    '16–20 MINUTES',
+                    '20–25 MINUTES',
+                    '30–35 MINUTES',
+                  ][mode.index],
+                  showDivider: false,
+                ),
               ],
             ),
           ),
@@ -81,47 +106,59 @@ class AuctionInfoDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildRow(IconData icon, String label, String value,
-      {bool showDivider = true}) {
-    // Y: allow long labels and values to wrap rather than shrinking each
-    // text independently. All four rows use the same nominal font sizes.
+  Widget _buildRow(
+      IconData icon,
+      String label,
+      String value, {
+        bool showDivider = true,
+      }) {
+    // F: reserve equal-width label/value columns and fit each complete
+    // string on one line. The outer FittedBox keeps the full panel in bounds.
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
           child: Row(
             children: [
               SizedBox(
                 width: 20,
                 height: 20,
-                child: Icon(icon, size: 18, color: accent),
+                child: Icon(icon, size: 16, color: accent),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.left,
-                  softWrap: true,
-                  style: GoogleFonts.montserrat(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: GoogleFonts.montserrat(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  value,
-                  textAlign: TextAlign.right,
-                  softWrap: true,
-                  style: GoogleFonts.robotoCondensed(
-                    color: accent,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: GoogleFonts.robotoCondensed(
+                      color: accent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                    ),
                   ),
                 ),
               ),
@@ -139,43 +176,102 @@ class AuctionInfoDialog extends StatelessWidget {
   }
 }
 
+// ================= CHAMPIONSHIP INFO CONTAINER =================
+
 class _ChampionshipInfoPainter extends CustomPainter {
   final AuctionModePalette palette;
+
   const _ChampionshipInfoPainter(this.palette);
+
   Color get accent => palette.accent;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
+    final w = size.width;
+    final h = size.height;
     const cut = 14.0;
+
     final path = Path()
-      ..moveTo(cut, 1)..lineTo(w-cut, 1)..lineTo(w-1, cut)
-      ..lineTo(w-1, h-cut)..lineTo(w-cut, h-1)..lineTo(cut, h-1)
-      ..lineTo(1, h-cut)..lineTo(1, cut)..close();
-    canvas.drawPath(path, Paint()..shader = LinearGradient(
-      begin: Alignment.topCenter, end: Alignment.bottomCenter,
-      colors: [palette.base, palette.dark],
-    ).createShader(Offset.zero & size));
-    canvas.drawPath(path, Paint()..shader = LinearGradient(
-      begin: Alignment.topCenter, end: Alignment.bottomCenter,
-      colors: [accent.withValues(alpha: 0.12), accent.withValues(alpha: 0.015)],
-    ).createShader(Offset.zero & size));
-    canvas.drawPath(path, Paint()..color = accent..style = PaintingStyle.stroke..strokeWidth = 1.2);
+      ..moveTo(cut, 1)
+      ..lineTo(w - cut, 1)
+      ..lineTo(w - 1, cut)
+      ..lineTo(w - 1, h - cut)
+      ..lineTo(w - cut, h - 1)
+      ..lineTo(cut, h - 1)
+      ..lineTo(1, h - cut)
+      ..lineTo(1, cut)
+      ..close();
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [palette.base, palette.dark],
+        ).createShader(Offset.zero & size),
+    );
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            accent.withValues(alpha: 0.12),
+            accent.withValues(alpha: 0.015),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+
     final corners = Path()
-      ..moveTo(6,35)..lineTo(6,17)..lineTo(17,6)..lineTo(35,6)
-      ..moveTo(w-35,6)..lineTo(w-17,6)..lineTo(w-6,17)..lineTo(w-6,35)
-      ..moveTo(6,h-35)..lineTo(6,h-17)..lineTo(17,h-6)..lineTo(35,h-6)
-      ..moveTo(w-35,h-6)..lineTo(w-17,h-6)..lineTo(w-6,h-17)..lineTo(w-6,h-35);
-    canvas.drawPath(corners, Paint()..color = accent..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2..strokeCap = StrokeCap.round);
+      ..moveTo(6, 35)
+      ..lineTo(6, 17)
+      ..lineTo(17, 6)
+      ..lineTo(35, 6)
+      ..moveTo(w - 35, 6)
+      ..lineTo(w - 17, 6)
+      ..lineTo(w - 6, 17)
+      ..lineTo(w - 6, 35)
+      ..moveTo(6, h - 35)
+      ..lineTo(6, h - 17)
+      ..lineTo(17, h - 6)
+      ..lineTo(35, h - 6)
+      ..moveTo(w - 35, h - 6)
+      ..lineTo(w - 17, h - 6)
+      ..lineTo(w - 6, h - 17)
+      ..lineTo(w - 6, h - 35);
+
+    canvas.drawPath(
+      corners,
+      Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round,
+    );
   }
+
   @override
-  bool shouldRepaint(covariant _ChampionshipInfoPainter oldDelegate) => oldDelegate.palette != palette;
+  bool shouldRepaint(covariant _ChampionshipInfoPainter oldDelegate) =>
+      oldDelegate.palette != palette;
 }
 
-/// W — approved HN2 header, preserving the active Z mode palette.
+// ================= HN2 HEADER =================
+
+/// I / L: approved HN2 header with the active auction mode palette.
 class _InfoTitlePainter extends CustomPainter {
   final AuctionModePalette palette;
+
   const _InfoTitlePainter(this.palette);
 
   Color get accent => palette.accent;
@@ -219,6 +315,7 @@ class _InfoTitlePainter extends CustomPainter {
           colors: [base, dark],
         ).createShader(Offset.zero & size),
     );
+
     canvas.drawPath(
       outer,
       Paint()
@@ -228,12 +325,13 @@ class _InfoTitlePainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.miter,
     );
 
-    // W: slim upper and lower inset rails.
+    // Slim upper and lower inset rails.
     final railInset = (h * .50).clamp(5.0, w * .20).toDouble();
     final railY = h * .14;
     final railPaint = Paint()
       ..color = accent.withValues(alpha: .78)
       ..strokeWidth = .65;
+
     canvas.drawLine(
       Offset(railInset, railY),
       Offset(w - railInset, railY),
@@ -251,6 +349,7 @@ class _InfoTitlePainter extends CustomPainter {
       ..color = palette.accent
       ..strokeWidth = 2.1
       ..strokeCap = StrokeCap.round;
+
     for (final x in [sideX, w - sideX]) {
       canvas.drawLine(
         Offset(x, h * .27),
@@ -264,4 +363,3 @@ class _InfoTitlePainter extends CustomPainter {
   bool shouldRepaint(covariant _InfoTitlePainter oldDelegate) =>
       oldDelegate.palette != palette;
 }
-
