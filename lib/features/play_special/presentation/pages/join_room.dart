@@ -11,7 +11,7 @@ import '../../../../core/utils/so_loud.dart';
 import '../../../home/presentation/pages/home_screen.dart'
     show AuctionModeEnum, AuctionModePalette;
 import '../../../game/presentation/pages/game_screen.dart';
-import 'mini_auction_screen_lite.dart';
+import '../../../mini_auction/presentation/pages/mini_auction_screen_lite.dart';
 
 class JoinRoom extends StatefulWidget {
   final MiniAuctionLiteMode mode;

@@ -52,7 +52,7 @@ class RuleInstructionDialog extends StatelessWidget {
       rules: [
         'Fill 5 slots: 1 batsman, 1 wicket-keeper, 2 all-rounders and 1 bowler.',
         'Player categories: 2 Indian Capped Players (ICP), 2 Foreign Players (FP) and 1 Indian Uncapped Player (IUP).',
-        'The completed squad must include all four bowling variations across its all-rounders and bowlers: Right Arm Fast (RAF), Left Arm Fast (LAF), Right Arm Spin (RAS) and Left Arm Spin (LAS). Any two are already filled; complete the remaining two during the auction.',
+        'The completed squad must include all four bowling variations across its all-rounders and bowlers: Right Arm Fast (RAF), Left Arm Fast (LAF), Right Arm Spin (RAS) and Left Arm Spin (LAS). Any two are already filled. Complete the remaining two during the auction.',
         'Users cannot Bid for players when the corresponding squad slots are already filled.',
       ],
     ),
@@ -71,7 +71,7 @@ class RuleInstructionDialog extends StatelessWidget {
       rules: [
         'Users must satisfy ALL criteria to qualify for the final rankings.',
         'Qualified users are ranked in descending order of their Final Squad Ratings.',
-        'Tie-breakers: If Final Squad Ratings are equal, the higher Remaining Purse ranks first. If both are equal, the higher rating of the highest-rated Indian Capped Player (ICP) determines the ranking.',
+        'Tie-breakers: If Final Squad Ratings are equal, the user with the higher Remaining Purse ranks higher. If both are equal, the highest-rated Indian Capped Player (ICP) determines the ranking.',
       ],
     ),
   ];

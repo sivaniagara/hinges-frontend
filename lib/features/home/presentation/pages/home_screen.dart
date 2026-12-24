@@ -175,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         final narrow = constraints.maxWidth < 680;
-                        final twoColumns = constraints.maxWidth < 480 ||
+                        final twoRows = constraints.maxWidth < 400 ||
                             constraints.maxHeight > constraints.maxWidth;
                         final compact = constraints.maxHeight < 360 || narrow;
 
@@ -190,10 +190,19 @@ class _HomeScreenState extends State<HomeScreen> {
                         final footerIconSize = compact ? 44.0 : 50.0;
                         final splitFooter = contentWidth -
                             2 * _footerSideWidth(context, footerIconSize) - 16 < 120;
-                        final minimumHeight = twoColumns
-                            ? 620.0
-                            : 320.0 + (splitTop ? 56 : 0) +
-                            (splitFooter ? footerIconSize + 4 : 0);
+                        // HS7: five columns in landscape; only unusually
+                        // narrow/portrait windows use the equal-size 3+2 grid.
+                        final topHeight = (compact ? 44.0 : 52.0) +
+                            (splitTop ? 56.0 : 0.0);
+                        final footerHeight = footerIconSize +
+                            (compact ? 6.0 : 14.0) +
+                            (splitFooter ? footerIconSize + 4.0 : 0.0);
+                        final arenaMinimum = 47.0 +
+                            (compact ? 11.0 : 14.0) +
+                            (compact ? 4.0 : 7.0) +
+                            (twoRows ? 302.0 : 145.0);
+                        final minimumHeight =
+                            topHeight + footerHeight + arenaMinimum + 2.0;
                         final needsScroll =
                             constraints.maxHeight < minimumHeight;
                         final height = needsScroll
@@ -216,7 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 child: _buildArena(
                                   context, auctionItems,
                                   compact: compact,
-                                  twoColumns: twoColumns,
+                                  twoRows: twoRows,
                                 ),
                               ),
                               _buildFooter(context, compact: compact),
@@ -303,7 +312,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              _rewardMessage('Loading advertisement...'),
+              _rewardMessage('Loading advertisement'),
             ],
           ),
         ),
@@ -512,8 +521,8 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 8),
             ],
             _rewardMessage(error
-                ? 'Please try again later.'
-                : 'No ads available right now. Please try again later.'),
+                ? 'Please try again later'
+                : 'No ads available right now\nPlease try again later'),
             const SizedBox(height: 14),
             _HomeRecoveryButton(
               label: 'OK',
@@ -645,7 +654,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   double _actionsWidth(double width, bool narrow) =>
-      (width * (narrow ? .41 : .40)).clamp(224.0, 304.0).toDouble();
+      (width * (narrow ? .43 : .36)).clamp(180.0, 240.0).toDouble();
 
   // Natural width of the supplied TopUserBar. Use two rows only when the
   // account controls and actions would otherwise compete for space.
@@ -747,18 +756,27 @@ class _HomeScreenState extends State<HomeScreen> {
       BuildContext context,
       List<AuctionItem> items, {
         required bool compact,
-        required bool twoColumns,
+        required bool twoRows,
       }) {
-    //final gap = compact ? 10.0 : 22.0;
-    final gap = twoColumns
-        ? (compact ? 10.0 : 22.0)
-        : (compact ? 14.0 : 26.0);
-    Widget card(AuctionItem item) {
+    // HS7: keep all five equal tiles within the safe available width.
+    Widget card(int index, double gap) {
+      if (index == items.length) {
+        return _PlaySpecialTile(
+          locked: true,
+          shakeTravel: (gap / 2 - 1).clamp(0.0, 12.0).toDouble(),
+          onTap: () {
+            playCommonButtonFeedback(CommonButtonFeedback.navigation);
+            context.push('/playWithFriends');
+          },
+        );
+      }
+      final item = items[index];
       return AuctionCard(
         image: item.image,
         locked: item.locked,
         mode: item.auctionModeEnum,
-        shakeTravel: gap / 2 - 1,
+        // Keep the existing shake inside the available inter-tile gap.
+        shakeTravel: (gap / 2 - 1).clamp(0.0, 12.0).toDouble(),
         onTap: () {
           if (!item.locked && item.route.isNotEmpty) {
             playCommonButtonFeedback(CommonButtonFeedback.selection);
@@ -768,21 +786,9 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    Widget cardRow(List<AuctionItem> rowItems) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < rowItems.length; i++) ...[
-            if (i != 0) SizedBox(width: gap),
-            Expanded(child: card(rowItems[i])),
-          ],
-        ],
-      );
-    }
-
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        compact ? 12 : 20, compact ? 0 : 3, compact ? 12 : 20, 4,
+        compact ? 10 : 12, compact ? 0 : 3, compact ? 10 : 12, 4,
       ),
       child: Column(
         children: [
@@ -837,20 +843,55 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           SizedBox(height: compact ? 11 : 14),
           Expanded(
-            child: Center(
-              child: FractionallySizedBox(
-                widthFactor: twoColumns ? 1.0 : 0.84,
-                heightFactor: 1.0,
-                child: twoColumns
-                    ? Column(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final height = constraints.maxHeight;
+                if (width <= 0 || height <= 0) {
+                  return const SizedBox.shrink();
+                }
+                final count = items.length + 1;
+                final columns = twoRows ? 3 : count;
+                // Original 8–12 logical px base gap; reduce each tile by 10%
+                // and add up to 6 logical px from the remaining side space.
+                final baseGap = (width * .014)
+                    .clamp(8.0, 12.0)
+                    .clamp(0.0, width / (2 * columns)).toDouble();
+
+                final tileWidth =
+                    ((width - baseGap * (columns - 1)) / columns) * 0.90;
+
+                final gap = (baseGap + 6.0)
+                    .clamp(0.0, (width - tileWidth * columns) / (columns - 1))
+                    .toDouble();
+
+                Widget row(int start, int end) => Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(child: cardRow(items.sublist(0, 2))),
-                    SizedBox(height: gap),
-                    Expanded(child: cardRow(items.sublist(2, 4))),
+                    for (int i = start; i < end; i++) ...[
+                      if (i != start) SizedBox(width: gap),
+                      SizedBox(
+                        width: tileWidth,
+                        child: card(i, gap),
+                      ),
+                    ],
                   ],
-                )
-                    : cardRow(items),
-              ),
+                );
+
+                // A 3+2 fallback keeps all cards the same size without
+                // horizontal scrolling when the device is very narrow.
+                if (twoRows) {
+                  return Column(
+                    children: [
+                      Expanded(child: row(0, 3)),
+                      SizedBox(height: gap),
+                      Expanded(child: row(3, count)),
+                    ],
+                  );
+                }
+                return row(0, count);
+              },
             ),
           ),
         ],
@@ -871,7 +912,7 @@ class _HomeScreenState extends State<HomeScreen> {
       alignment: Alignment.centerLeft,
       child: TopUserBar(
         loading: loading,
-        userData: userData == null ? null : userData.copyWith(
+        userData: userData?.copyWith(
           userName: _homeDisplayName(userData.userName),
         ),
         coinIconKey: _coinIconKey,
@@ -908,10 +949,6 @@ class _HomeScreenState extends State<HomeScreen> {
         action(AppImages.settingsMenuIcon, 'SETTINGS', () {
           playCommonButtonFeedback(CommonButtonFeedback.navigation);
           context.push('/settings');
-        }),
-        action('', 'PLAY SPECIAL', () {
-          playCommonButtonFeedback(CommonButtonFeedback.navigation);
-          context.push('/playWithFriends');
         }),
       ],
     );
@@ -1120,8 +1157,6 @@ class _AuctionCardState extends State<AuctionCard>
   Widget build(BuildContext context) {
     final index = widget.mode.index;
     final palette = AuctionModePalette.of(widget.mode);
-    final accent = palette.accent;
-
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _handleTap,
@@ -1132,144 +1167,285 @@ class _AuctionCardState extends State<AuctionCard>
               (widget.shakeTravel.clamp(0.0, 12.0) / 12), 0),
           child: child,
         ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final short = constraints.maxHeight < 160;
-            const infoHeight = 44.0;
-            final lockSize = short ? 19.0 : 25.0;
-            // An independent top strip and bottom info hit area avoid
-            // collisions between the lock, title and info button.
-            return CustomPaint(
-              painter: _HomeTilePainter(palette),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    top: short ? 18 : 24,
-                    bottom: infoHeight + 4,
-                    left: 5,
-                    right: 5,
-                    child: Center(
-                      child: FittedBox(
-                        fit: BoxFit.contain,
-                        child: SizedBox(
-                          width: 126,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: short ? 28 : 46,
-                                height: short ? 28 : 46,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: accent.withValues(alpha: .08),
-                                  border: Border.all(
-                                    color: accent.withValues(alpha: .65),
-                                  ),
-                                ),
-                                child: Icon(
-                                  Icons.gavel_rounded,
-                                  size: short ? 18 : 30,
-                                  color: accent,
-                                ),
-                              ),
-                              SizedBox(height: short ? 3 : 7),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  index < 2 ? 'MINI AUCTION' : 'MEGA AUCTION',
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: GoogleFonts.cinzel(
-                                    color: Colors.white,
-                                    fontSize: short ? 14 : 16,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                index.isEven ? 'LITE' : 'PRO',
-                                maxLines: 1,
-                                style: GoogleFonts.russoOne(
-                                  color: accent,
-                                  fontSize: short ? 20 : 26,
-                                  letterSpacing: 2,
-                                ),
-                              ),
-                              Divider(
-                                color: accent.withValues(alpha: .4),
-                                height: short ? 3 : 5,
-                              ),
-                              Text(
-                                index.isEven ? '5 PLAYERS' : '10 PLAYERS',
-                                maxLines: 1,
-                                style: GoogleFonts.robotoCondensed(
-                                  color: Colors.white70,
-                                  fontSize: short ? 11 : 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (widget.locked)
-                    Positioned(
-                      top: 5,
-                      right: 7,
-                      child: Icon(
-                        HomeFunctionalIcons.lock,
-                        color: HomeFunctionalIcons.color,
-                        size: lockSize,
-                        semanticLabel: 'Locked arena',
-                      ),
-                    ),
-                  Positioned(
-                    bottom: 1,
-                    left: 0,
-                    right: 0,
-                    child: Center(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          playCommonButtonFeedback(CommonButtonFeedback.standard);
-                          showDialog(
-                            context: context,
-                            barrierDismissible: true,
-                            barrierColor: Colors.black.withValues(alpha: .7),
-                            builder: (context) => Dialog(
-                              backgroundColor: Colors.transparent,
-                              insetPadding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 12,
-                              ),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: AuctionInfoDialog(mode: widget.mode),
-                              ),
-                            ),
-                          );
-                        },
-                        child: SizedBox(
-                          width: 48,
-                          height: infoHeight,
-                          child: Icon(
-                            HomeFunctionalIcons.info,
-                            color: HomeFunctionalIcons.color,
-                            size: short ? 20 : 24,
-                            semanticLabel: 'Auction information',
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+        child: _ArenaTileFace(
+          palette: palette,
+          title: index < 2 ? 'MINI AUCTION' : 'MEGA AUCTION',
+          suffix: index.isEven ? 'LITE' : 'PRO',
+          detail: index.isEven ? '5 PLAYERS' : '10 PLAYERS',
+          icon: Icons.gavel_rounded,
+          locked: widget.locked,
+          onAction: () {
+            playCommonButtonFeedback(CommonButtonFeedback.standard);
+            AuctionInfoDialog.show(
+              context,
+              AuctionInfoDialog(
+                mode: widget.mode,
+                locked: widget.locked,
               ),
             );
           },
         ),
       ),
+    );
+  }
+}
+
+/// PSC1: keep the special room separate from the four existing enum values.
+class _PlaySpecialTile extends StatefulWidget {
+  final VoidCallback onTap;
+  final bool locked;
+  final double shakeTravel;
+
+  const _PlaySpecialTile({
+    required this.onTap,
+    required this.locked,
+    required this.shakeTravel,
+  });
+
+  @override
+  State<_PlaySpecialTile> createState() => _PlaySpecialTileState();
+}
+
+class _PlaySpecialTileState extends State<_PlaySpecialTile>
+    with SingleTickerProviderStateMixin {
+  static const _palette = AuctionModePalette(
+    Color(0xFF183B73), Color(0xFF78B5FF), Color(0xFF0B1D3D),
+  );
+
+  late final AnimationController _shakeController;
+  late final Animation<double> _shakeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _shakeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 450),
+    );
+    // Damped oscillation: a few back-and-forth wiggles that settle down.
+    _shakeAnimation = TweenSequence<double>(
+      [
+        TweenSequenceItem(tween: Tween(begin: 0, end: -12), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: -12, end: 10), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: 10, end: -8), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: -8, end: 6), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: 6, end: -3), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: -3, end: 0), weight: 1),
+      ],
+    ).animate(CurvedAnimation(parent: _shakeController, curve: Curves.easeOut));
+  }
+
+  @override
+  void dispose() {
+    _shakeController.dispose();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    if (widget.locked) {
+      playCommonButtonFeedback(CommonButtonFeedback.unavailable);
+      _shakeController.forward(from: 0);
+      return;
+    }
+    widget.onTap();
+  }
+
+  void _showInfo() {
+    playCommonButtonFeedback(CommonButtonFeedback.standard);
+
+    AuctionInfoDialog.show(
+      context,
+      AuctionInfoDialog.playSpecial(
+        palette: _palette,
+        locked: widget.locked,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _handleTap,
+        child: AnimatedBuilder(
+          animation: _shakeAnimation,
+          builder: (context, child) => Transform.translate(
+            offset: Offset(
+              _shakeAnimation.value *
+                  (widget.shakeTravel.clamp(0.0, 12.0) / 12),
+              0,
+            ),
+            child: child,
+          ),
+          child: _ArenaTileFace(
+            palette: _palette,
+            title: 'PLAY',
+            suffix: 'SPECIAL',
+            detail: 'CREATE / JOIN ROOM',
+            icon: HomeFunctionalIcons.friends,
+            locked: widget.locked,
+            special: true,
+            onAction: _showInfo,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// HS7: the original tile face is shared by all five cards. Its original
+/// fonts, sizes, painter, icon placement and separate footer action remain.
+class _ArenaTileFace extends StatelessWidget {
+  final AuctionModePalette palette;
+  final String title, suffix, detail;
+  final IconData icon;
+  final bool locked;
+  final bool special;
+  final VoidCallback onAction;
+
+  const _ArenaTileFace({
+    required this.palette,
+    required this.title,
+    required this.suffix,
+    required this.detail,
+    required this.icon,
+    required this.locked,
+    required this.onAction,
+    this.special = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = palette.accent;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final short = constraints.maxHeight < 160;
+        const infoHeight = 44.0;
+        final lockSize = short ? 19.0 : 25.0;
+        // Independent slots avoid overlaying the lock, content and action.
+        return CustomPaint(
+          painter: _HomeTilePainter(palette),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                top: short ? 18 : 24,
+                bottom: infoHeight + 4,
+                left: 5,
+                right: 5,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: SizedBox(
+                      width: 126,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: short ? 28 : 46,
+                            height: short ? 28 : 46,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: accent.withValues(alpha: .08),
+                              border: Border.all(
+                                color: accent.withValues(alpha: .65),
+                              ),
+                            ),
+                            child: Icon(
+                              icon,
+                              size: short ? 18 : 30,
+                              color: accent,
+                            ),
+                          ),
+                          SizedBox(height: short ? 3 : 7),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: GoogleFonts.cinzel(
+                                color: Colors.white,
+                                fontSize: short ? 14 : 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              suffix,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: GoogleFonts.russoOne(
+                                color: accent,
+                                fontSize: short ? 20 : 26,
+                                letterSpacing: 2,
+                              ),
+                            ),
+                          ),
+                          Divider(
+                            color: accent.withValues(alpha: .4),
+                            height: short ? 3 : 5,
+                          ),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              detail,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: GoogleFonts.robotoCondensed(
+                                color: Colors.white70,
+                                fontSize: short ? 11 : 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (locked)
+                Positioned(
+                  top: 5,
+                  right: 7,
+                  child: Icon(
+                    HomeFunctionalIcons.lock,
+                    color: HomeFunctionalIcons.color,
+                    size: lockSize,
+                    semanticLabel: 'Locked arena',
+                  ),
+                ),
+              Positioned(
+                bottom: 1,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onAction,
+                    child: SizedBox(
+                      width: 48,
+                      height: infoHeight,
+                      child: Icon(
+                        HomeFunctionalIcons.info,
+                        color: HomeFunctionalIcons.color,
+                        size: short ? 20 : 24,
+                        semanticLabel: special
+                            ? 'Play Special information'
+                            : 'Auction information',
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -1344,7 +1520,7 @@ class TopActionButton extends StatelessWidget {
         : iconSize * .76;
 
     // PFH2: scale the equally sized labels only when necessary. Keep all
-    // four visible glyphs the same size and the entire control tappable.
+    // three visible glyphs the same size and the entire control tappable.
     return Semantics(
       button: true,
       child: GestureDetector(
@@ -1375,7 +1551,7 @@ class TopActionButton extends StatelessWidget {
                     alignment: Alignment.center,
                     children: [
                       for (final label in {
-                        'AD REWARDS', 'SHOP', 'SETTINGS', 'PLAY SPECIAL', title,
+                        'AD REWARDS', 'SHOP', 'SETTINGS', title,
                       })
                         Visibility(
                           visible: label == title,
@@ -1549,7 +1725,7 @@ class _GameErrorOverlayState extends State<GameErrorOverlay> {
                           color: AppTheme.borderGold, size: 32),
                       const SizedBox(height: 8),
                       Text(
-                        'Please reload to try again.',
+                        'Please reload to try again',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.montserrat(
                           color: Colors.white,

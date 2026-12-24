@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_images.dart';
 import '../../../home/presentation/pages/home_screen.dart';
-import '../pages/mini_auction_screen.dart';
+import '../pages/mini_auction_screen_lite.dart';
 
 class MiniAuctionLiteCard extends StatelessWidget {
   final String image;

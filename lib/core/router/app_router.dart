@@ -17,20 +17,17 @@ import 'package:hinges_frontend/features/home/presentation/pages/mini_auction_li
 import 'package:hinges_frontend/features/login/presentation/pages/forgot_password_screen.dart';
 import 'package:hinges_frontend/features/login/presentation/pages/guest_name_screen.dart';
 import 'package:hinges_frontend/features/login/presentation/pages/login_screen.dart';
-import 'package:hinges_frontend/features/mini_auction/presentation/pages/create_room.dart';
+import 'package:hinges_frontend/features/play_special/presentation/pages/create_room.dart';
 import 'package:hinges_frontend/features/mini_auction/presentation/pages/mini_auction_screen_lite.dart';
-import 'package:hinges_frontend/features/mini_auction/presentation/pages/classic_room_screen.dart';
-import 'package:hinges_frontend/features/mini_auction/presentation/pages/premium_room_screen.dart';
-import 'package:hinges_frontend/features/mini_auction/presentation/pages/elite_room_screen.dart';
-import 'package:hinges_frontend/features/mini_auction/presentation/pages/royal_room_screen.dart';
-import 'package:hinges_frontend/features/mini_auction/presentation/pages/play_with_friends.dart';
+import 'package:hinges_frontend/features/play_special/presentation/pages/play_special_screen.dart';
+import 'package:hinges_frontend/features/play_special/presentation/pages/private_room_setup_screen.dart';
 import '../../features/home/presentation/bloc/home_bloc.dart';
 import '../../features/login/presentation/pages/sign_up_screen.dart';
 import '../../features/ads/presentation/pages/ad_page.dart';
 import '../../features/home/presentation/pages/home_screen.dart';
 import '../../features/login/presentation/pages/loading_screen.dart';
 import '../../features/login/presentation/pages/splash_screen.dart';
-import '../../features/mini_auction/presentation/pages/join_room.dart';
+import '../../features/play_special/presentation/pages/join_room.dart';
 import '../di/dependency_injection.dart';
 
 class GoRouterRefreshStream extends ChangeNotifier {
@@ -182,53 +179,13 @@ final router = GoRouter(
       },
     ),
     GoRoute(
-      path: miniAuctionLiteRoomPath(MiniAuctionLiteModeEnum.classic),
-      builder: (context, state) {
-        final mode = state.extra;
-        if (mode is! MiniAuctionLiteMode) {
-          return const MiniAuctionLiteDataError(invalidRoute: true);
-        }
-        return ClassicRoomScreen(mode: mode);
-      },
-    ),
-    GoRoute(
-      path: miniAuctionLiteRoomPath(MiniAuctionLiteModeEnum.premium),
-      builder: (context, state) {
-        final mode = state.extra;
-        if (mode is! MiniAuctionLiteMode) {
-          return const MiniAuctionLiteDataError(invalidRoute: true);
-        }
-        return PremiumRoomScreen(mode: mode);
-      },
-    ),
-    GoRoute(
-      path: miniAuctionLiteRoomPath(MiniAuctionLiteModeEnum.elite),
-      builder: (context, state) {
-        final mode = state.extra;
-        if (mode is! MiniAuctionLiteMode) {
-          return const MiniAuctionLiteDataError(invalidRoute: true);
-        }
-        return EliteRoomScreen(mode: mode);
-      },
-    ),
-    GoRoute(
-      path: miniAuctionLiteRoomPath(MiniAuctionLiteModeEnum.royal),
-      builder: (context, state) {
-        final mode = state.extra;
-        if (mode is! MiniAuctionLiteMode) {
-          return const MiniAuctionLiteDataError(invalidRoute: true);
-        }
-        return RoyalRoomScreen(mode: mode);
-      },
-    ),
-    GoRoute(
       path: '/playWithFriends',
       builder: (context, state) {
         final mode = state.extra;
         if (mode != null && mode is! MiniAuctionLiteMode) {
           return const MiniAuctionLiteDataError(invalidRoute: true);
         }
-        return PlayWithFriends(mode: mode is MiniAuctionLiteMode ? mode : null);
+        return PlaySpecialScreen(mode: mode is MiniAuctionLiteMode ? mode : null);
       },
     ),
     GoRoute(

@@ -8,7 +8,7 @@ import 'package:hinges_frontend/features/game/presentation/bloc/game_bloc.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_images.dart';
-import '../../../mini_auction/presentation/pages/mini_auction_screen.dart';
+import '../../../mini_auction/presentation/pages/mini_auction_screen_lite.dart';
 import '../widgets/pie_count_down_timer.dart';
 
 class _Instruction {

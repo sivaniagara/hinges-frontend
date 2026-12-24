@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'package:hinges_frontend/features/login/presentation/widgets/mandala_background.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +8,6 @@ import 'package:hinges_frontend/features/game/presentation/pages/player_round_st
 import 'package:hinges_frontend/features/game/presentation/pages/player_set_break_widget.dart';
 import 'package:hinges_frontend/features/game/presentation/widgets/emoji_button.dart';
 import 'package:hinges_frontend/features/game/presentation/widgets/quick_reaction_button.dart';
-import 'package:hinges_frontend/features/login/presentation/widgets/mandala_background.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:hinges_frontend/core/theme/app_theme.dart';
@@ -25,7 +24,7 @@ import 'package:hinges_frontend/features/game/presentation/widgets/player_style_
 import 'package:hinges_frontend/features/game/presentation/widgets/accelerated_round_intro.dart';
 import 'package:hinges_frontend/features/home/presentation/bloc/home_bloc.dart';
 import 'package:hinges_frontend/features/mini_auction/presentation/enums/mini_auction_franchise_enum.dart';
-import 'package:hinges_frontend/features/mini_auction/presentation/pages/mini_auction_screen.dart';
+import 'package:hinges_frontend/features/mini_auction/presentation/pages/mini_auction_screen_lite.dart';
 import 'package:hinges_frontend/features/game/domain/entities/auction_player_status_entity.dart';
 import 'package:hinges_frontend/features/game/domain/entities/game_data_entity.dart';
 import 'package:hinges_frontend/features/game/domain/entities/user_status_entity.dart';
@@ -285,8 +284,8 @@ class _GameScreenState extends State<GameScreen> {
         Container(
           padding: EdgeInsets.symmetric(vertical: 5, horizontal: 10),
           decoration: BoxDecoration(
-            color: Colors.white70,
-            borderRadius: BorderRadius.circular(8)
+              color: Colors.white70,
+              borderRadius: BorderRadius.circular(8)
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -472,7 +471,7 @@ class _GameScreenState extends State<GameScreen> {
           ),
 
           Row(
-           mainAxisAlignment: MainAxisAlignment.spaceAround,
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               Image.asset(AppImages.shockWaves, width: 25, height: 18),
               SizedBox(
@@ -635,9 +634,9 @@ class _GameScreenState extends State<GameScreen> {
 
     final renderBox = key.currentContext!.findRenderObject() as RenderBox;
     final overlayRenderBox =
-        _overlayKey.currentContext?.findRenderObject() as RenderBox?;
+    _overlayKey.currentContext?.findRenderObject() as RenderBox?;
     final position =
-        renderBox.localToGlobal(Offset.zero, ancestor: overlayRenderBox);
+    renderBox.localToGlobal(Offset.zero, ancestor: overlayRenderBox);
     final size = renderBox.size;
 
     final overlay = _overlayKey.currentState;

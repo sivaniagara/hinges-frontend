@@ -3,20 +3,64 @@ import 'package:google_fonts/google_fonts.dart';
 import '../pages/home_screen.dart';
 
 /// Compact auction information pop-up with single-line responsive fitting.
-/// Retains the four Home mode palettes and the approved HN2 heading.
+/// Shared by all five Home tiles, with the original approved HN2 heading.
 class AuctionInfoDialog extends StatelessWidget {
   final AuctionModeEnum mode;
+  final bool locked;
+  final AuctionModePalette? _specialPalette;
 
-  const AuctionInfoDialog({super.key, required this.mode});
+  const AuctionInfoDialog({
+    super.key,
+    required this.mode,
+    this.locked = false,
+  }) : _specialPalette = null;
 
-  // L: match the exact palette of the Home Screen auction tile.
-  AuctionModePalette get palette => AuctionModePalette.of(mode);
+  // W remains pending. Keep the existing mode field for compatibility,
+  // but present Play Special's own approved information instead of mode stats.
+  // Never add a fifth value to the gameplay AuctionModeEnum.
+  const AuctionInfoDialog.playSpecial({
+    super.key,
+    required AuctionModePalette palette,
+    this.locked = false,
+  }) : mode = AuctionModeEnum.miniAuctionLite,
+        _specialPalette = palette;
+
+  // Shared presentation: all five info pop-ups use the same dialog shell,
+  // barrier, padding and outside-touch dismissal.
+  static Future<void> show(
+      BuildContext context,
+      AuctionInfoDialog content,
+      ) async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black.withValues(alpha: .7),
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: 20,
+          vertical: 12,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: content,
+        ),
+      ),
+    );
+  }
+
+  // L: match the exact palette of the corresponding Home Screen tile.
+  bool get _isPlaySpecial => _specialPalette != null;
+  AuctionModePalette get palette =>
+      _specialPalette ?? AuctionModePalette.of(mode);
   Color get accent => palette.accent;
 
   // K: match the Home Screen auction hammer icon.
   static const IconData _hammerIcon = Icons.gavel_rounded;
 
-  String get title => const [
+  String get title => _isPlaySpecial
+      ? 'PLAY SPECIAL'
+      : const [
     'MINI AUCTION LITE',
     'MINI AUCTION PRO',
     'MEGA AUCTION LITE',
@@ -49,7 +93,12 @@ class AuctionInfoDialog extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(_hammerIcon, size: 20, color: accent),
+                              Icon(
+                                _isPlaySpecial
+                                    ? HomeFunctionalIcons.friends : _hammerIcon,
+                                size: 20,
+                                color: accent,
+                              ),
                               const SizedBox(width: 6),
                               Text(
                                 title,
@@ -70,38 +119,112 @@ class AuctionInfoDialog extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                _buildRow(
-                  Icons.groups_outlined,
-                  'PLAYERS',
-                  mode.index.isEven ? '5' : '10',
-                ),
-                _buildRow(
-                  _hammerIcon,
-                  'AUCTION TYPE',
-                  mode.index < 2
-                      ? 'PARTIAL SQUAD AUCTION'
-                      : 'FULL SQUAD AUCTION',
-                ),
-                _buildRow(
-                  Icons.format_list_numbered,
-                  'AUCTION ROUNDS',
-                  '5',
-                ),
-                _buildRow(
-                  Icons.timer_outlined,
-                  'AUCTION DURATION',
-                  const [
-                    '8–12 MINUTES',
-                    '16–20 MINUTES',
-                    '20–25 MINUTES',
-                    '30–35 MINUTES',
-                  ][mode.index],
-                  showDivider: false,
-                ),
+                if (_isPlaySpecial) ...[
+                  _buildBullet(
+                    'Create or join private auction rooms with your friends',
+                  ),
+                  _buildBullet(
+                    'The room creator can choose the entry fee',
+                  ),
+                  if (locked)
+                    Divider(
+                      color: accent.withValues(alpha: 0.25),
+                      thickness: 0.7,
+                      height: 1,
+                    ),
+                ] else ...[
+                  _buildRow(
+                    Icons.groups_outlined,
+                    'PLAYERS',
+                    mode.index.isEven ? '5' : '10',
+                  ),
+                  _buildRow(
+                    _hammerIcon,
+                    'AUCTION TYPE',
+                    mode.index < 2
+                        ? 'PARTIAL SQUAD AUCTION'
+                        : 'FULL SQUAD AUCTION',
+                  ),
+                  _buildRow(
+                    Icons.format_list_numbered,
+                    'AUCTION ROUNDS',
+                    '5',
+                  ),
+                  _buildRow(
+                    Icons.timer_outlined,
+                    'AUCTION DURATION',
+                    const [
+                      '8–12 MINUTES',
+                      '16–20 MINUTES',
+                      '20–25 MINUTES',
+                      '30–35 MINUTES',
+                    ][mode.index],
+                    showDivider: locked,
+                  ),
+                ],
+                // H / P: status reflects the caller's actual lock state.
+                // Only locked modes show this footer, with no full stop.
+                if (locked) ...[
+                  const SizedBox(height: 10),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'COMING SOON',
+                      maxLines: 1,
+                      softWrap: false,
+                      style: GoogleFonts.montserrat(
+                        color: accent,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  // F / P: the approved two points wrap naturally and have no full stops.
+  // The same row padding, label font and mode accent accompany the points.
+  Widget _buildBullet(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 20,
+            height: 20,
+            child: Center(
+              child: Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: accent,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              softWrap: true,
+              style: GoogleFonts.montserrat(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

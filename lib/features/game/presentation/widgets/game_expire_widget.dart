@@ -18,7 +18,7 @@ import '../../../../core/utils/so_loud.dart';
 import '../../../home/presentation/bloc/home_bloc.dart';
 import '../../../login/presentation/widgets/shared_decorations.dart';
 import '../../../mini_auction/presentation/enums/mini_auction_franchise_enum.dart';
-import '../../../mini_auction/presentation/pages/mini_auction_screen.dart';
+import '../../../mini_auction/presentation/pages/mini_auction_screen_lite.dart';
 import '../../domain/entities/user_status_entity.dart';
 import '../bloc/game_bloc.dart';
 import '../pages/game_screen.dart';
