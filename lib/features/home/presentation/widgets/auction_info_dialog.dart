@@ -6,6 +6,7 @@ import '../pages/home_screen.dart';
 /// Shared by all five Home tiles, with the original approved HN2 heading.
 class AuctionInfoDialog extends StatelessWidget {
   final AuctionModeEnum mode;
+  // Kept for existing Home callers; locking remains controlled by the tile.
   final bool locked;
   final AuctionModePalette? _specialPalette;
 
@@ -73,12 +74,13 @@ class AuctionInfoDialog extends StatelessWidget {
       fit: BoxFit.scaleDown,
       child: SizedBox(
         width: 380,
+        height: 212,
         child: CustomPaint(
           painter: _ChampionshipInfoPainter(palette),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: MainAxisSize.max,
               children: [
                 SizedBox(
                   width: 260,
@@ -119,68 +121,60 @@ class AuctionInfoDialog extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                if (_isPlaySpecial) ...[
-                  _buildBullet(
-                    'Create or join private auction rooms with your friends',
-                  ),
-                  _buildBullet(
-                    'The room creator can choose the entry fee',
-                  ),
-                  if (locked)
-                    Divider(
-                      color: accent.withValues(alpha: 0.25),
-                      thickness: 0.7,
-                      height: 1,
-                    ),
-                ] else ...[
-                  _buildRow(
-                    Icons.groups_outlined,
-                    'PLAYERS',
-                    mode.index.isEven ? '5' : '10',
-                  ),
-                  _buildRow(
-                    _hammerIcon,
-                    'AUCTION TYPE',
-                    mode.index < 2
-                        ? 'PARTIAL SQUAD AUCTION'
-                        : 'FULL SQUAD AUCTION',
-                  ),
-                  _buildRow(
-                    Icons.format_list_numbered,
-                    'AUCTION ROUNDS',
-                    '5',
-                  ),
-                  _buildRow(
-                    Icons.timer_outlined,
-                    'AUCTION DURATION',
-                    const [
-                      '8–12 MINUTES',
-                      '16–20 MINUTES',
-                      '20–25 MINUTES',
-                      '30–35 MINUTES',
-                    ][mode.index],
-                    showDivider: locked,
-                  ),
-                ],
-                // H / P: status reflects the caller's actual lock state.
-                // Only locked modes show this footer, with no full stop.
-                if (locked) ...[
-                  const SizedBox(height: 10),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      'COMING SOON',
-                      maxLines: 1,
-                      softWrap: false,
-                      style: GoogleFonts.montserrat(
-                        color: accent,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
+                // IB2 / F: same compact dimensions for every mode.
+                // Fit the entire body within the same available space.
+                Expanded(
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: 340,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_isPlaySpecial) ...[
+                              _buildBullet(
+                                'Create or Join Private Auction Rooms with your Friends',
+                              ),
+                              _buildBullet(
+                                'The Room Creator can choose the Entry Fee',
+                              ),
+                            ] else ...[
+                              _buildRow(
+                                Icons.groups_outlined,
+                                'PLAYERS',
+                                mode.index.isEven ? '5' : '10',
+                              ),
+                              _buildRow(
+                                _hammerIcon,
+                                'AUCTION TYPE',
+                                mode.index < 2
+                                    ? 'PARTIAL SQUAD AUCTION'
+                                    : 'FULL SQUAD AUCTION',
+                              ),
+                              _buildRow(
+                                Icons.format_list_numbered,
+                                'AUCTION ROUNDS',
+                                '5',
+                              ),
+                              _buildRow(
+                                Icons.timer_outlined,
+                                'AUCTION DURATION',
+                                const [
+                                  '8–12 MINUTES',
+                                  '16–20 MINUTES',
+                                  '20–25 MINUTES',
+                                  '30–35 MINUTES',
+                                ][mode.index],
+                                showDivider: false,
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ],
+                ),
               ],
             ),
           ),

@@ -1173,6 +1173,7 @@ class _AuctionCardState extends State<AuctionCard>
           suffix: index.isEven ? 'LITE' : 'PRO',
           detail: index.isEven ? '5 PLAYERS' : '10 PLAYERS',
           icon: Icons.gavel_rounded,
+          prestigePiece: _HomeChessPiece.values[index],
           locked: widget.locked,
           onAction: () {
             playCommonButtonFeedback(CommonButtonFeedback.standard);
@@ -1285,6 +1286,7 @@ class _PlaySpecialTileState extends State<_PlaySpecialTile>
             suffix: 'SPECIAL',
             detail: 'CREATE / JOIN ROOM',
             icon: HomeFunctionalIcons.friends,
+            prestigePiece: _HomeChessPiece.king,
             locked: widget.locked,
             special: true,
             onAction: _showInfo,
@@ -1303,6 +1305,8 @@ class _ArenaTileFace extends StatelessWidget {
   final IconData icon;
   final bool locked;
   final bool special;
+  // HT10: each mode has its own metallic silver chess insignia.
+  final _HomeChessPiece prestigePiece;
   final VoidCallback onAction;
 
   const _ArenaTileFace({
@@ -1312,6 +1316,7 @@ class _ArenaTileFace extends StatelessWidget {
     required this.detail,
     required this.icon,
     required this.locked,
+    required this.prestigePiece,
     required this.onAction,
     this.special = false,
   });
@@ -1323,12 +1328,39 @@ class _ArenaTileFace extends StatelessWidget {
       builder: (context, constraints) {
         final short = constraints.maxHeight < 160;
         const infoHeight = 44.0;
-        final lockSize = short ? 19.0 : 25.0;
+        final lockSize = (short ? 19.0 : 25.0)
+            .clamp(0.0, constraints.maxWidth * .25)
+            .toDouble();
+        // HT10: use the existing top inset as the prestige strip. Reserve
+        // equal space on both sides, including the top-right lock, so every
+        // insignia stays centred and clear of the lock and border.
+        final prestigeInset = 7.0 + lockSize + 3.0;
+        final prestigeWidth = (constraints.maxWidth - 2 * prestigeInset)
+            .clamp(0.0, short ? 34.0 : 38.0)
+            .toDouble();
         // Independent slots avoid overlaying the lock, content and action.
         return CustomPaint(
           painter: _HomeTilePainter(palette),
           child: Stack(
             children: [
+              if (prestigeWidth > 0)
+                Positioned(
+                  top: short ? 3 : 4,
+                  left: 0,
+                  right: 0,
+                  height: short ? 12 : 16,
+                  child: IgnorePointer(
+                    child: Center(
+                      child: SizedBox(
+                        width: prestigeWidth,
+                        height: short ? 12 : 16,
+                        child: CustomPaint(
+                          painter: _HomePrestigePainter(prestigePiece),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               Positioned.fill(
                 top: short ? 18 : 24,
                 bottom: infoHeight + 4,
@@ -1395,10 +1427,12 @@ class _ArenaTileFace extends StatelessWidget {
                               detail,
                               maxLines: 1,
                               softWrap: false,
-                              style: GoogleFonts.robotoCondensed(
+                              //style: GoogleFonts.robotoCondensed(
+                              style: GoogleFonts.montserrat(
                                 color: Colors.white70,
                                 fontSize: short ? 11 : 13,
-                                fontWeight: FontWeight.w600,
+                                //fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -2077,6 +2111,175 @@ class _ArenaCrownPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ArenaCrownPainter oldDelegate) => false;
+}
+
+/// HT10 — original metallic-silver chess silhouettes in mode order.
+enum _HomeChessPiece { knight, bishop, rook, queen, king }
+
+/// Paint the silhouettes directly, so no chess font or image assets are
+/// required and no device can substitute coloured chess emoji.
+class _HomePrestigePainter extends CustomPainter {
+  final _HomeChessPiece piece;
+
+  const _HomePrestigePainter(this.piece);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+
+    const reference = 20.0;
+    final sx = size.width / reference;
+    final sy = size.height / reference;
+    final scale = sx < sy ? sx : sy;
+
+    canvas.save();
+    canvas.translate(
+      (size.width - reference * scale) / 2,
+      (size.height - reference * scale) / 2,
+    );
+    canvas.scale(scale);
+
+    final silver = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0xFFF8FAFF),
+          Color(0xFFC4CBD6),
+          Color(0xFF8E9BAD),
+          Color(0xFFE1E7EF),
+        ],
+        stops: [0.0, .38, .60, 1.0],
+      ).createShader(const Rect.fromLTWH(0, 0, reference, reference));
+
+    late final Path silhouette;
+    switch (piece) {
+      case _HomeChessPiece.knight:
+      // Horse profile: pointed ears, curved neck and pronounced muzzle.
+        final horse = Path()
+          ..moveTo(5, 16)
+          ..cubicTo(6, 13.3, 7.5, 11.3, 10.6, 8.3)
+          ..lineTo(7.4, 9.4)
+          ..lineTo(5.2, 11.2)
+          ..lineTo(2.8, 9.1)
+          ..lineTo(7.5, 4.1)
+          ..lineTo(7.4, 1.0)
+          ..lineTo(10.1, 3.1)
+          ..lineTo(12.2, 1.6)
+          ..lineTo(12.7, 4.0)
+          ..cubicTo(16.9, 6.1, 17.4, 11.3, 15.2, 16)
+          ..close();
+        final eye = Path()
+          ..addOval(Rect.fromCircle(
+            center: const Offset(8.3, 6.0), radius: .72,
+          ));
+        silhouette = Path.combine(PathOperation.difference, horse, eye);
+        break;
+      case _HomeChessPiece.bishop:
+      // Mitre with a diagonal cut and tapered base.
+        final mitre = Path()
+          ..moveTo(5.0, 16)
+          ..quadraticBezierTo(8.5, 12.7, 7.8, 10.9)
+          ..cubicTo(3.9, 9.1, 5.3, 5.5, 10, 1.0)
+          ..cubicTo(14.7, 5.5, 16.1, 9.1, 12.2, 10.9)
+          ..quadraticBezierTo(11.5, 12.7, 15.0, 16)
+          ..close();
+        final slash = Path()
+          ..moveTo(10.7, 3.0)
+          ..lineTo(14.8, 6.6)
+          ..lineTo(13.7, 7.7)
+          ..lineTo(9.6, 4.1)
+          ..close();
+        silhouette = Path.combine(PathOperation.difference, mitre, slash);
+        break;
+      case _HomeChessPiece.rook:
+      // Three battlements distinguish the castle-shaped rook.
+        silhouette = Path()
+          ..moveTo(3, 2)
+          ..lineTo(6, 2)
+          ..lineTo(6, 5)
+          ..lineTo(8.5, 5)
+          ..lineTo(8.5, 2)
+          ..lineTo(11.5, 2)
+          ..lineTo(11.5, 5)
+          ..lineTo(14, 5)
+          ..lineTo(14, 2)
+          ..lineTo(17, 2)
+          ..lineTo(17, 7.2)
+          ..lineTo(14.2, 10)
+          ..lineTo(14.2, 13)
+          ..lineTo(16, 16)
+          ..lineTo(4, 16)
+          ..lineTo(5.8, 13)
+          ..lineTo(5.8, 10)
+          ..lineTo(3, 7.2)
+          ..close();
+        break;
+      case _HomeChessPiece.queen:
+      // Five pointed crown and a flared pedestal.
+        silhouette = Path()
+          ..moveTo(4.0, 16)
+          ..quadraticBezierTo(8.2, 12.1, 6.3, 10.1)
+          ..lineTo(2.0, 3.1)
+          ..lineTo(5.9, 6.0)
+          ..lineTo(6.1, 2.0)
+          ..lineTo(8.5, 5.7)
+          ..lineTo(10.0, .8)
+          ..lineTo(11.5, 5.7)
+          ..lineTo(13.9, 2.0)
+          ..lineTo(14.1, 6.0)
+          ..lineTo(18.0, 3.1)
+          ..lineTo(13.7, 10.1)
+          ..quadraticBezierTo(11.8, 12.1, 16.0, 16)
+          ..close();
+        break;
+      case _HomeChessPiece.king:
+      // Cross on the crown, broad shoulders and royal pedestal.
+        silhouette = Path()
+          ..moveTo(4.0, 16)
+          ..quadraticBezierTo(7.9, 13.0, 7.0, 11.0)
+          ..cubicTo(1.9, 10.2, 3.0, 5.9, 8.7, 7.0)
+          ..lineTo(8.7, 4.8)
+          ..lineTo(6.3, 4.8)
+          ..lineTo(6.3, 2.7)
+          ..lineTo(8.7, 2.7)
+          ..lineTo(8.7, .5)
+          ..lineTo(11.3, .5)
+          ..lineTo(11.3, 2.7)
+          ..lineTo(13.7, 2.7)
+          ..lineTo(13.7, 4.8)
+          ..lineTo(11.3, 4.8)
+          ..lineTo(11.3, 7.0)
+          ..cubicTo(17.0, 5.9, 18.1, 10.2, 13.0, 11.0)
+          ..quadraticBezierTo(12.1, 13.0, 16.0, 16)
+          ..close();
+        break;
+    }
+
+    canvas.drawPath(silhouette, silver);
+
+    // Same reference height and base width for all five chess pieces.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(3, 16.3, 14, 1.2),
+        const Radius.circular(.5),
+      ),
+      silver,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(2, 17.8, 16, 1.5),
+        const Radius.circular(.65),
+      ),
+      silver,
+    );
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _HomePrestigePainter oldDelegate) =>
+      oldDelegate.piece != piece;
 }
 
 class _HomeTilePainter extends CustomPainter {
